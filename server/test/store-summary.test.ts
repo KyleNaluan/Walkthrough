@@ -38,6 +38,7 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Ivan', lastName: 'Checks'},
     findingCount: 2,
     completedAt: '2026-10-14T15:00:00.000Z',
+    grade: {letter: 'C', passed: 10, counted: 10},
   },
   {
     id: 7,
@@ -45,6 +46,7 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Ina', lastName: 'Spector'},
     findingCount: 1,
     completedAt: '2026-09-30T16:00:00.000Z',
+    grade: {letter: 'A', passed: 9, counted: 10},
   },
 ];
 

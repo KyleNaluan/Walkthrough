@@ -56,7 +56,9 @@ export async function saveAnswer(
 }
 
 /** Counts an inspection's passed, failed and N/A answers. */
-export function summarize(entries: ChecklistEntry[]): ChecklistSummary {
+export function summarize(
+  entries: Pick<ChecklistEntry, 'answer'>[],
+): ChecklistSummary {
   const summary: ChecklistSummary = {pass: 0, fail: 0, na: 0};
   for (const entry of entries) {
     if (entry.answer) summary[entry.answer]++;

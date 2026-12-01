@@ -23,6 +23,7 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Ivan', lastName: 'Checks'},
     findingCount: 2,
     completedAt: null,
+    grade: null,
   },
   {
     id: 7,
@@ -30,8 +31,13 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Ina', lastName: 'Spector'},
     findingCount: 1,
     completedAt: '2026-09-30T16:00:00.000Z',
+    grade: {letter: 'A', passed: 9, counted: 10},
   },
 ];
+
+/** Answers for a checklist of 10 items: `pass` Passes, then Fails. */
+const answers = (pass: number) =>
+  Array.from({length: 10}, (_, i) => ({answer: i < pass ? 'pass' : 'fail'}));
 
 beforeEach(() => {
   vi.mocked(storesDb.getStore).mockImplementation(
@@ -116,6 +122,15 @@ describe('GET /api/stores/:storeId/inspections (story 14)', () => {
     },
   );
 
+  it("refuses another owner's history and sends no grade (AC 24.7)", async () => {
+    const res = await request(app)
+      .get('/api/stores/1/inspections')
+      .set(asUser('ownerB'));
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({error: 'Access denied'});
+    expect(inspectionsDb.listInspectionsForStore).not.toHaveBeenCalled();
+  });
+
   it('sends "Store not found" and no inspection for a store that does not exist', async () => {
     const res = await request(app)
       .get('/api/stores/99/inspections')
@@ -159,8 +174,9 @@ describe('listInspectionsForStore query', () => {
         inspection_id: 8,
         started_at: '2026-10-14T14:05:00.000Z',
         inspector: {first_name: 'Ivan', last_name: 'Checks'},
-        ticket: [{count: 2}],
+        ticket: [{severity: 'low'}, {severity: 'high'}],
         completed_at: null,
+        checklist_answer: answers(10),
       },
     ]);
     const result = await inspectionsDb.listInspectionsForStore(3);
@@ -173,12 +189,48 @@ describe('listInspectionsForStore query', () => {
     expect(result).toEqual([history[0]]);
   });
 
-  it("asks the database for each inspection's inspector name and number of findings (AC 14.1)", async () => {
+  it("asks the database for each inspection's answers and finding severities (AC 24.6)", async () => {
     const calls = fakeQuery([]);
     await inspectionsDb.listInspectionsForStore(3);
     expect(calls).toContainEqual([
       'select',
-      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(count), completed_at',
+      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(severity), completed_at, checklist_answer(answer)',
+    ]);
+  });
+
+  it("sends each completed inspection's grade and none for one in progress (AC 24.6)", async () => {
+    const row = {
+      started_at: '2026-10-14T14:05:00.000Z',
+      inspector: {first_name: 'Ina', last_name: 'Spector'},
+    };
+    fakeQuery([
+      {
+        ...row,
+        inspection_id: 9,
+        ticket: [],
+        completed_at: null,
+        checklist_answer: answers(10),
+      },
+      {
+        ...row,
+        inspection_id: 8,
+        ticket: [{severity: 'high'}],
+        completed_at: '2026-10-14T15:00:00.000Z',
+        checklist_answer: answers(10),
+      },
+      {
+        ...row,
+        inspection_id: 7,
+        ticket: [],
+        completed_at: '2026-09-30T16:00:00.000Z',
+        checklist_answer: answers(8),
+      },
+    ]);
+    const result = await inspectionsDb.listInspectionsForStore(1);
+    expect(result.map((r) => [r.id, r.grade])).toEqual([
+      [9, null],
+      [8, {letter: 'C', passed: 10, counted: 10}],
+      [7, {letter: 'B', passed: 8, counted: 10}],
     ]);
   });
 
@@ -188,8 +240,9 @@ describe('listInspectionsForStore query', () => {
         inspection_id: 7,
         started_at: '2026-09-30T15:00:00.000Z',
         inspector: {first_name: 'Ina', last_name: 'Spector'},
-        ticket: [{count: 1}],
+        ticket: [{severity: 'medium'}],
         completed_at: '2026-09-30T16:00:00.000Z',
+        checklist_answer: answers(9),
       },
     ]);
     const result = await inspectionsDb.listInspectionsForStore(1);

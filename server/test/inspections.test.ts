@@ -220,6 +220,7 @@ describe('GET /api/inspections/:inspectionId', () => {
       inspector: {firstName: 'Ina', lastName: 'Spector'},
       tickets: [],
       summary: null,
+      grade: null,
     });
   });
 
@@ -234,6 +235,7 @@ describe('GET /api/inspections/:inspectionId', () => {
       inspector: {firstName: 'Ina', lastName: 'Spector'},
       tickets: [],
       summary: null,
+      grade: null,
     });
   });
 
