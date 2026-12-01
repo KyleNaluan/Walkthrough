@@ -103,6 +103,43 @@ describe('StoreSummaryCard (story 20)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the latest completed inspection's grade with a link to it (AC 24.6)", async () => {
+    // The last inspection started is still in progress; 7 is the latest
+    // completed one.
+    openStore({
+      ...summary,
+      lastInspection: {
+        id: 8,
+        startedAt: '2026-11-02T15:00:00.000Z',
+        completedAt: null,
+      },
+    });
+    const section = await card();
+    const link = await within(section).findByRole('link', {name: 'Grade A'});
+    expect(link).toHaveAttribute('href', '/inspections/7');
+    expect(
+      within(section).getByText('9 of 10 items passed'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows "Not graded" when no inspection is completed (AC 24.6)', async () => {
+    openStore({
+      ...summary,
+      lastInspection: {
+        id: 8,
+        startedAt: '2026-11-02T15:00:00.000Z',
+        completedAt: null,
+      },
+      lastCompleted: null,
+    });
+    const section = await card();
+    expect(await within(section).findByText('Not graded')).toBeInTheDocument();
+    expect(
+      within(section).queryByRole('link', {name: /Grade/}),
+    ).not.toBeInTheDocument();
+    expect(within(section).queryByText(/items passed/)).not.toBeInTheDocument();
+  });
+
   it('asks the server for this store only', async () => {
     const {fetch} = openStore(summary);
     await card();
