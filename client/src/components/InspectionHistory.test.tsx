@@ -17,6 +17,7 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Ivan', lastName: 'Checks'},
     findingCount: 2,
     completedAt: null,
+    grade: null,
   },
   {
     id: 7,
@@ -24,6 +25,7 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Jordan', lastName: 'Reyes'},
     findingCount: 1,
     completedAt: '2026-09-30T16:00:00.000Z',
+    grade: {letter: 'A', passed: 9, counted: 10},
   },
 ];
 
@@ -53,6 +55,33 @@ describe('InspectionHistory', () => {
     expect(rows[0]).not.toHaveTextContent('Completed');
     expect(rows[1]).toHaveTextContent('Completed');
     expect(rows[1]).not.toHaveTextContent('In progress');
+  });
+
+  it("shows each completed row's own grade and none on the row in progress (AC 24.6)", async () => {
+    stubApi({
+      '/api/stores/1': stores[0],
+      '/api/stores/1/inspections': [
+        ...history,
+        {
+          id: 6,
+          startedAt: '2026-09-02T15:00:00.000Z',
+          inspector: {firstName: 'Jordan', lastName: 'Reyes'},
+          findingCount: 3,
+          completedAt: '2026-09-02T16:00:00.000Z',
+          grade: {letter: 'C', passed: 7, counted: 10},
+        },
+      ],
+    });
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores/1'});
+    const list = await screen.findByRole('list', {name: 'Inspections'});
+    const rows = within(list).getAllByRole('link');
+    expect(rows[0]).not.toHaveTextContent('Grade');
+    expect(rows[0]).not.toHaveTextContent('Not graded');
+    expect(rows[0]).not.toHaveTextContent('items passed');
+    expect(rows[1]).toHaveTextContent('Grade A');
+    expect(rows[1]).toHaveTextContent('9 of 10 items passed');
+    expect(rows[2]).toHaveTextContent('Grade C');
+    expect(rows[2]).toHaveTextContent('7 of 10 items passed');
   });
 
   it("shows the owner their own store's inspection history (AC 14.3)", async () => {

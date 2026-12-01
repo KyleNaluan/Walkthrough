@@ -2,11 +2,12 @@ import {Badge} from '@mantine/core';
 import {IconAlertTriangle, IconClockExclamation} from '@tabler/icons-react';
 import {
   CHECKLIST_ANSWER,
+  GRADE,
   INSPECTION_STATE,
   SEVERITY,
   TICKET_STATUS,
 } from '../../status';
-import type {ChecklistAnswer, Severity, TicketStatus} from '../../types';
+import type {ChecklistAnswer, Grade, Severity, TicketStatus} from '../../types';
 
 export function StatusBadge({status}: {status: TicketStatus}) {
   const {label, color} = TICKET_STATUS[status];
@@ -68,6 +69,22 @@ export function InspectionStateBadge({
   return (
     <Badge color={color} variant="light">
       {label}
+    </Badge>
+  );
+}
+
+/** An inspection's grade, or "Not graded" (AC 24.5). */
+export function GradeBadge({grade}: {grade: Grade | null}) {
+  if (!grade) {
+    return (
+      <Badge color="gray" variant="outline">
+        Not graded
+      </Badge>
+    );
+  }
+  return (
+    <Badge color={GRADE[grade.letter].color} variant="light">
+      Grade {grade.letter}
     </Badge>
   );
 }

@@ -14,6 +14,11 @@ const summary: StoreSummary = {
     startedAt: '2026-10-14T15:00:00.000Z',
     completedAt: '2026-10-14T17:00:00.000Z',
   },
+  lastCompleted: {
+    id: 7,
+    completedAt: '2026-10-14T17:00:00.000Z',
+    grade: {letter: 'A', passed: 9, counted: 10},
+  },
 };
 
 /** The Standing section of the store page, once loaded. */

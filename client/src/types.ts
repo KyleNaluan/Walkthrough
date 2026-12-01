@@ -46,15 +46,24 @@ export type ChecklistAnswer = 'pass' | 'fail' | 'na';
 /** How many items a completed inspection passed, failed and marked N/A. */
 export type ChecklistSummary = Record<ChecklistAnswer, number>;
 
+/** A completed inspection's letter and how many counted items passed. */
+export interface Grade {
+  letter: 'A' | 'B' | 'C' | 'F';
+  passed: number;
+  /** Passed and failed items; N/A is not counted (AC 24.3). */
+  counted: number;
+}
+
 /**
  * An inspection with its store, inspector and findings, and once completed
- * its summary, from GET /api/inspections/:id.
+ * its summary and grade, from GET /api/inspections/:id.
  */
 export interface InspectionDetail extends Inspection {
   store: Store;
   inspector: {firstName: string; lastName: string};
   tickets: Ticket[];
   summary: ChecklistSummary | null;
+  grade: Grade | null;
 }
 
 /**
@@ -75,6 +84,7 @@ export interface InspectionSummary {
   inspector: {firstName: string; lastName: string};
   findingCount: number;
   completedAt: string | null;
+  grade: Grade | null;
 }
 
 /** A store's standing at a glance (story 20). */
@@ -86,6 +96,8 @@ export interface StoreSummary {
     startedAt: string;
     completedAt: string | null;
   } | null;
+  /** The most recently completed inspection and its grade (story 24). */
+  lastCompleted: {id: number; completedAt: string; grade: Grade | null} | null;
 }
 
 /**

@@ -2,7 +2,7 @@ import {screen} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
 import {recordNumber} from '../../status';
 import {renderWithTheme} from '../../test/renderWithAuth';
-import {OverdueBadge, SeverityBadge, StatusBadge} from './Badges';
+import {GradeBadge, OverdueBadge, SeverityBadge, StatusBadge} from './Badges';
 
 describe('badges', () => {
   it.each([
@@ -28,6 +28,17 @@ describe('badges', () => {
   it('shows Overdue', () => {
     renderWithTheme(<OverdueBadge />);
     expect(screen.getByText('Overdue')).toBeInTheDocument();
+  });
+
+  it('shows a grade as "Grade A" and no grade as "Not graded" (AC 24.5)', () => {
+    renderWithTheme(
+      <>
+        <GradeBadge grade={{letter: 'A', passed: 9, counted: 10}} />
+        <GradeBadge grade={null} />
+      </>,
+    );
+    expect(screen.getByText('Grade A')).toBeInTheDocument();
+    expect(screen.getByText('Not graded')).toBeInTheDocument();
   });
 });
 
