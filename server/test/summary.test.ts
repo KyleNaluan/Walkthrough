@@ -119,6 +119,34 @@ describe('summarizeStore (story 20)', () => {
     });
   });
 
+  it('takes the inspection completed last, even when another started later (AC 24.6)', () => {
+    // 7 started first but was completed after 8, which started and
+    // completed in between.
+    const summary = summarizeStore(
+      [],
+      [
+        {
+          id: 7,
+          startedAt: '2026-10-12T15:00:00.000Z',
+          completedAt: '2026-10-14T16:00:00.000Z',
+          grade: {letter: 'B', passed: 8, counted: 10},
+        },
+        {
+          id: 8,
+          startedAt: '2026-10-13T15:00:00.000Z',
+          completedAt: '2026-10-13T16:00:00.000Z',
+          grade: {letter: 'A', passed: 10, counted: 10},
+        },
+      ],
+    );
+    expect(summary.lastInspection?.id).toBe(8);
+    expect(summary.lastCompleted).toEqual({
+      id: 7,
+      completedAt: '2026-10-14T16:00:00.000Z',
+      grade: {letter: 'B', passed: 8, counted: 10},
+    });
+  });
+
   it('has no latest grade when nothing is completed (AC 24.6)', () => {
     const summary = summarizeStore(
       [],

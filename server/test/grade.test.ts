@@ -27,8 +27,10 @@ describe('gradeInspection (story 24)', () => {
     [899, 1000, 'B'],
     [80, 100, 'B'],
     [79, 100, 'C'],
+    [799, 1000, 'C'],
     [70, 100, 'C'],
     [69, 100, 'F'],
+    [699, 1000, 'F'],
     [0, 10, 'F'],
   ] as const)(
     'grades %i of %i passed as %s (AC 24.2)',

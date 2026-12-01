@@ -883,6 +883,11 @@ describe('complete an inspection (story 16)', () => {
       'Raw chicken stored above salad',
     );
     expect(within(pageHeader()).getByText('Completed')).toBeInTheDocument();
+    expect(within(pageHeader()).getByText('Grade F')).toBeInTheDocument();
+    expect(within(summary).getByText('Grade F')).toBeInTheDocument();
+    expect(
+      within(summary).getByText('2 of 3 items passed'),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Oct 14, 2026, 10:20\sAM/)).toBeInTheDocument();
   });
 
