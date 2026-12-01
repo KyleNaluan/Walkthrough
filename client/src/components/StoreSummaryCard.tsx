@@ -2,7 +2,7 @@ import {Anchor, Group, SimpleGrid, Stack, Text} from '@mantine/core';
 import {Link} from 'react-router';
 import {formatDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
-import {itemsPassed} from '../status';
+import {itemsPassed, recordNumber} from '../status';
 import type {StoreSummary} from '../types';
 import {GradeBadge, InspectionStateBadge} from './ui/Badges';
 import {LoadFailed, Loading} from './ui/LoadState';
@@ -86,12 +86,20 @@ export function StoreSummaryCard({storeId}: {storeId: number}) {
                 <Anchor
                   component={Link}
                   to={`/inspections/${summary.data.lastCompleted.id}`}
+                  ff="monospace"
+                  fw={600}
                   mih={42}
                   display="inline-flex"
                   style={{alignItems: 'center'}}
+                  aria-label={`${
+                    summary.data.lastCompleted.grade
+                      ? `Grade ${summary.data.lastCompleted.grade.letter}`
+                      : 'Not graded'
+                  }, open inspection ${recordNumber('INS', summary.data.lastCompleted.id)}`}
                 >
-                  <GradeBadge grade={summary.data.lastCompleted.grade} />
+                  {recordNumber('INS', summary.data.lastCompleted.id)}
                 </Anchor>
+                <GradeBadge grade={summary.data.lastCompleted.grade} />
                 {summary.data.lastCompleted.grade && (
                   <Text fz="sm" c="dimmed">
                     {itemsPassed(summary.data.lastCompleted.grade)}

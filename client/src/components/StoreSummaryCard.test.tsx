@@ -115,11 +115,29 @@ describe('StoreSummaryCard (story 20)', () => {
       },
     });
     const section = await card();
-    const link = await within(section).findByRole('link', {name: 'Grade A'});
+    const link = await within(section).findByRole('link', {
+      name: 'Grade A, open inspection INS-0007',
+    });
     expect(link).toHaveAttribute('href', '/inspections/7');
+    expect(link).toHaveTextContent('INS-0007');
+    expect(within(section).getByText('Grade A')).toBeInTheDocument();
     expect(
       within(section).getByText('9 of 10 items passed'),
     ).toBeInTheDocument();
+  });
+
+  it('links "Not graded" to the latest completed inspection when every item was N/A (AC 24.6)', async () => {
+    openStore({
+      ...summary,
+      lastCompleted: {...summary.lastCompleted!, grade: null},
+    });
+    const section = await card();
+    const link = await within(section).findByRole('link', {
+      name: 'Not graded, open inspection INS-0007',
+    });
+    expect(link).toHaveAttribute('href', '/inspections/7');
+    expect(within(section).getByText('Not graded')).toBeInTheDocument();
+    expect(within(section).queryByText(/items passed/)).not.toBeInTheDocument();
   });
 
   it('shows "Not graded" when no inspection is completed (AC 24.6)', async () => {
@@ -135,7 +153,7 @@ describe('StoreSummaryCard (story 20)', () => {
     const section = await card();
     expect(await within(section).findByText('Not graded')).toBeInTheDocument();
     expect(
-      within(section).queryByRole('link', {name: /Grade/}),
+      within(section).queryByRole('link', {name: /open inspection/}),
     ).not.toBeInTheDocument();
     expect(within(section).queryByText(/items passed/)).not.toBeInTheDocument();
   });
