@@ -820,6 +820,7 @@ const completedInspection: InspectionDetail = {
   tickets: [ticket],
   completedAt,
   summary: {pass: 2, fail: 1, na: 0},
+  grade: {letter: 'F', passed: 2, counted: 3},
 };
 
 /** The page header, with the store name and the inspection's state. */
@@ -882,6 +883,11 @@ describe('complete an inspection (story 16)', () => {
       'Raw chicken stored above salad',
     );
     expect(within(pageHeader()).getByText('Completed')).toBeInTheDocument();
+    expect(within(pageHeader()).getByText('Grade F')).toBeInTheDocument();
+    expect(within(summary).getByText('Grade F')).toBeInTheDocument();
+    expect(
+      within(summary).getByText('2 of 3 items passed'),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Oct 14, 2026, 10:20\sAM/)).toBeInTheDocument();
   });
 
@@ -1066,6 +1072,70 @@ describe('complete an inspection (story 16)', () => {
     expect(fetch.mock.calls.some(([, init]) => init?.method !== 'GET')).toBe(
       false,
     );
+  });
+});
+
+/** Opens inspection 7 as `user`, completed with this summary and grade. */
+async function openGraded(
+  summary: InspectionDetail['summary'],
+  grade: InspectionDetail['grade'],
+  user: typeof inspector = owner,
+) {
+  stubApi({
+    '/api/inspections/7': {...completedInspection, summary, grade},
+    [checklistPath]: answered,
+  });
+  renderWithAuth(<AppRoutes />, {user, route: '/inspections/7'});
+  return screen.findByRole('heading', {name: 'Summary'});
+}
+
+describe('inspection grade (story 24)', () => {
+  it('shows grade A and "9 of 10 items passed" on a completed inspection (AC 24.1)', async () => {
+    await openGraded(
+      {pass: 9, fail: 1, na: 0},
+      {letter: 'A', passed: 9, counted: 10},
+    );
+    expect(within(pageHeader()).getByText('Grade A')).toBeInTheDocument();
+    const summary = screen.getByRole('heading', {
+      name: 'Summary',
+    }).parentElement!;
+    expect(within(summary).getByText('Grade A')).toBeInTheDocument();
+    expect(
+      within(summary).getByText('9 of 10 items passed'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows "8 of 8 items passed" when two items are N/A (AC 24.3)', async () => {
+    await openGraded(
+      {pass: 8, fail: 0, na: 2},
+      {letter: 'A', passed: 8, counted: 8},
+    );
+    expect(screen.getByText('8 of 8 items passed')).toBeInTheDocument();
+  });
+
+  it('shows "Not graded" on an inspection in progress (AC 24.5)', async () => {
+    await openAsInspector();
+    expect(within(pageHeader()).getByText('Not graded')).toBeInTheDocument();
+    expect(screen.queryByText(/^Grade /)).not.toBeInTheDocument();
+  });
+
+  it('shows "Not graded" and no items line when every item is N/A (AC 24.5)', async () => {
+    const summary = (await openGraded({pass: 0, fail: 0, na: 10}, null))
+      .parentElement!;
+    expect(within(summary).getByText('Not graded')).toBeInTheDocument();
+    expect(screen.queryByText(/items passed/)).not.toBeInTheDocument();
+  });
+
+  it('shows "Access denied" and no grade for another owner\'s inspection (AC 24.7)', async () => {
+    stubApi({
+      '/api/inspections/7': Response.json(
+        {error: 'Access denied'},
+        {status: 403},
+      ),
+    });
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/inspections/7'});
+    expect(await screen.findByRole('alert')).toHaveTextContent('Access denied');
+    expect(screen.queryByText(/Grade|Not graded/)).not.toBeInTheDocument();
   });
 });
 

@@ -11,6 +11,7 @@ import {
   assertTicketAccess,
 } from '../lib/access.js';
 import {HttpError} from '../lib/errors.js';
+import {gradeInspection} from '../lib/grade.js';
 import {
   deletePhoto,
   photoUpload,
@@ -62,19 +63,28 @@ async function assertInspectionOpen(inspectionId: number): Promise<void> {
 
 /**
  * An inspection with its store, inspector and findings, and once completed
- * its summary (AC 16.1).
+ * its summary (AC 16.1) and grade (AC 24.1).
  */
 async function inspectionDetail(store: Store, inspectionId: number) {
   const inspection = (await inspections.getInspection(inspectionId))!;
   const inspector = (await users.getUserById(inspection.inspectorId))!;
+  const findings = await tickets.listTicketsForInspection(inspectionId);
+  const summary = inspection.completedAt
+    ? checklist.summarize(await checklist.listChecklist(inspectionId))
+    : null;
   return {
     ...inspection,
     store,
     inspector: {firstName: inspector.firstName, lastName: inspector.lastName},
-    tickets: await tickets.listTicketsForInspection(inspectionId),
-    summary: inspection.completedAt
-      ? checklist.summarize(await checklist.listChecklist(inspectionId))
-      : null,
+    tickets: findings,
+    summary,
+    grade:
+      summary &&
+      gradeInspection({
+        completed: true,
+        summary,
+        findings,
+      }),
   };
 }
 

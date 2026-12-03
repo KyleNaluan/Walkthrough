@@ -3,9 +3,9 @@ import {IconChevronRight} from '@tabler/icons-react';
 import {Link} from 'react-router';
 import {formatDateTime} from '../lib/format';
 import {useApi} from '../lib/useApi';
-import {recordNumber} from '../status';
+import {itemsPassed, recordNumber} from '../status';
 import type {InspectionSummary} from '../types';
-import {InspectionStateBadge} from './ui/Badges';
+import {GradeBadge, InspectionStateBadge} from './ui/Badges';
 import {LoadFailed, Loading} from './ui/LoadState';
 
 function findings(count: number): string {
@@ -13,7 +13,10 @@ function findings(count: number): string {
   return count === 1 ? '1 finding' : `${count} findings`;
 }
 
-/** One past inspection, linking to its page with its findings (AC 14.2). */
+/**
+ * One past inspection, linking to its page with its findings (AC 14.2), and
+ * once completed its grade (AC 24.6).
+ */
 function InspectionRow({inspection}: {inspection: InspectionSummary}) {
   return (
     <UnstyledButton
@@ -37,6 +40,12 @@ function InspectionRow({inspection}: {inspection: InspectionSummary}) {
               {findings(inspection.findingCount)}
             </Text>
             <InspectionStateBadge completedAt={inspection.completedAt} />
+            {inspection.completedAt && <GradeBadge grade={inspection.grade} />}
+            {inspection.completedAt && inspection.grade && (
+              <Text fz="sm" c="dimmed">
+                {itemsPassed(inspection.grade)}
+              </Text>
+            )}
           </Group>
         </Stack>
         <IconChevronRight

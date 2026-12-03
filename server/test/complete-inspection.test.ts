@@ -233,6 +233,102 @@ describe('GET /api/inspections/:inspectionId (story 16)', () => {
   });
 });
 
+describe('inspection grade (story 24)', () => {
+  /** A finding with no High severity, for the failed item. */
+  const medium: Ticket = {...finding, severity: 'medium'};
+
+  /** Gives inspection 7 these answers, one per item, and these findings. */
+  function answerWith(list: ChecklistAnswer[], findings: Ticket[]) {
+    vi.mocked(checklistDb.listChecklist).mockResolvedValue(
+      list.map((answer, i) => ({
+        id: i + 1,
+        text: `Item ${i + 1}`,
+        answer,
+        ticketId: answer === 'fail' ? 12 : null,
+      })),
+    );
+    vi.mocked(ticketsDb.listTicketsForInspection).mockResolvedValue(findings);
+  }
+
+  /** `pass` Passes, `fail` Fails and `na` N/As. */
+  function mix(pass: number, fail: number, na = 0): ChecklistAnswer[] {
+    return [
+      ...Array<ChecklistAnswer>(pass).fill('pass'),
+      ...Array<ChecklistAnswer>(fail).fill('fail'),
+      ...Array<ChecklistAnswer>(na).fill('na'),
+    ];
+  }
+
+  function open(user: UserKey = 'inspector') {
+    return request(app).get('/api/inspections/7').set(asUser(user));
+  }
+
+  it.each(['inspector', 'ownerA'] as const)(
+    'sends grade A and 9 of 10 passed for a completed inspection (AC 24.1)',
+    async (user) => {
+      answerWith(mix(9, 1), [medium]);
+      completed = completedAt;
+      const res = await open(user);
+      expect(res.status).toBe(200);
+      expect(res.body.grade).toEqual({letter: 'A', passed: 9, counted: 10});
+    },
+  );
+
+  it('grades 8 of 9 passed (one N/A) as B (AC 24.2)', async () => {
+    answerWith(mix(8, 1, 1), [medium]);
+    completed = completedAt;
+    const res = await open();
+    expect(res.body.grade).toEqual({letter: 'B', passed: 8, counted: 9});
+  });
+
+  it('sends grade A and 8 of 8 passed for 8 Pass and 2 N/A (AC 24.3)', async () => {
+    answerWith(mix(8, 0, 2), []);
+    const res = await complete();
+    expect(res.status).toBe(200);
+    expect(res.body.grade).toEqual({letter: 'A', passed: 8, counted: 8});
+  });
+
+  it('caps a 100% inspection with a High finding at C (AC 24.4)', async () => {
+    answerWith(mix(10, 0), [finding]);
+    completed = completedAt;
+    const res = await open();
+    expect(res.body.grade).toEqual({letter: 'C', passed: 10, counted: 10});
+  });
+
+  it('still caps the grade when the High finding is resolved (AC 24.4)', async () => {
+    answerWith(mix(10, 0), [{...finding, status: 'resolved'}]);
+    completed = completedAt;
+    const res = await open();
+    expect(res.body.grade.letter).toBe('C');
+  });
+
+  it('sends no grade for an inspection in progress (AC 24.5)', async () => {
+    answerWith(mix(10, 0), []);
+    const res = await open();
+    expect(res.status).toBe(200);
+    expect(res.body.grade).toBeNull();
+  });
+
+  it('sends no grade when every item is N/A (AC 24.5)', async () => {
+    answerWith(mix(0, 0, 10), []);
+    completed = completedAt;
+    const res = await open();
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toEqual({pass: 0, fail: 0, na: 10});
+    expect(res.body.grade).toBeNull();
+  });
+
+  it("refuses another owner's inspection and sends no grade (AC 24.7)", async () => {
+    answerWith(mix(10, 0), []);
+    completed = completedAt;
+    const res = await open('ownerB');
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({error: 'Access denied'});
+    expect(checklistDb.listChecklist).not.toHaveBeenCalled();
+    expect(ticketsDb.listTicketsForInspection).not.toHaveBeenCalled();
+  });
+});
+
 describe('completeInspection query', () => {
   afterEach(() => {
     vi.useRealTimers();

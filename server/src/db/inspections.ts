@@ -1,5 +1,13 @@
+import {gradeInspection} from '../lib/grade.js';
 import {getSupabaseAdmin} from '../lib/supabase.js';
-import type {Inspection, InspectionRow, InspectionSummary} from './types.js';
+import {summarize} from './checklist.js';
+import type {
+  ChecklistAnswer,
+  Inspection,
+  InspectionRow,
+  InspectionSummary,
+  Severity,
+} from './types.js';
 
 const inspectionColumns =
   'inspection_id, started_at, store_id, inspector_id, completed_at';
@@ -61,18 +69,22 @@ interface InspectionSummaryRow {
   inspection_id: number;
   started_at: string;
   inspector: {first_name: string; last_name: string};
-  ticket: {count: number}[];
+  ticket: {severity: Severity}[];
   completed_at: string | null;
+  checklist_answer: {answer: ChecklistAnswer}[];
 }
 
-/** A store's inspections, newest first, each with its number of findings. */
+/**
+ * A store's inspections, newest first, each with its number of findings and
+ * its grade (AC 24.6).
+ */
 export async function listInspectionsForStore(
   storeId: number,
 ): Promise<InspectionSummary[]> {
   const {data, error} = await getSupabaseAdmin()
     .from('inspection')
     .select(
-      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(count), completed_at',
+      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(severity), completed_at, checklist_answer(answer)',
     )
     .eq('store_id', storeId)
     .order('started_at', {ascending: false})
@@ -86,7 +98,12 @@ export async function listInspectionsForStore(
       firstName: row.inspector.first_name,
       lastName: row.inspector.last_name,
     },
-    findingCount: row.ticket[0].count,
+    findingCount: row.ticket.length,
     completedAt: row.completed_at,
+    grade: gradeInspection({
+      completed: row.completed_at !== null,
+      summary: summarize(row.checklist_answer),
+      findings: row.ticket,
+    }),
   }));
 }

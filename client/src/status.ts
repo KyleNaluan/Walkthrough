@@ -1,4 +1,4 @@
-import type {ChecklistAnswer, Severity, TicketStatus} from './types';
+import type {ChecklistAnswer, Grade, Severity, TicketStatus} from './types';
 
 /** Status names as the AC write them, with one colour each. */
 export const TICKET_STATUS: Record<
@@ -35,6 +35,19 @@ export const INSPECTION_STATE: Record<
   completed: {label: 'Completed', color: 'green'},
   in_progress: {label: 'In progress', color: 'navy'},
 };
+
+/** Grade letters (story 24), with one colour each. */
+export const GRADE: Record<Grade['letter'], {color: string}> = {
+  A: {color: 'green'},
+  B: {color: 'teal'},
+  C: {color: 'orange'},
+  F: {color: 'red'},
+};
+
+/** "9 of 10 items passed"; N/A items are in neither number (AC 24.3). */
+export function itemsPassed(grade: Grade): string {
+  return `${grade.passed} of ${grade.counted} items passed`;
+}
 
 /** A record number such as T-0007, as printed on an inspection form. */
 export function recordNumber(prefix: string, id: number): string {

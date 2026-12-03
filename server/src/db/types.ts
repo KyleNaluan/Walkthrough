@@ -1,3 +1,5 @@
+import type {Grade} from '../lib/grade.js';
+
 // Value lists from database/001_schema.sql.
 export type UserRole = 'inspector' | 'store_owner';
 export type Severity = 'low' | 'medium' | 'high';
@@ -81,6 +83,7 @@ export interface InspectionSummary {
   inspector: {firstName: string; lastName: string};
   findingCount: number;
   completedAt: string | null;
+  grade: Grade | null;
 }
 
 export interface Ticket {

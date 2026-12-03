@@ -11,6 +11,7 @@ import {FindingForm} from '../components/FindingForm';
 import {Photo} from '../components/Photo';
 import {ReinspectionList} from '../components/tickets/ReinspectionList';
 import {
+  GradeBadge,
   InspectionStateBadge,
   SeverityBadge,
   StatusBadge,
@@ -84,8 +85,8 @@ function FindingRow({ticket}: {ticket: Ticket}) {
 /**
  * One inspection: its store, inspector and start time (story 5), its
  * findings (story 6) with their photos (story 7), for inspectors the store's
- * re-inspections due (story 12), its checklist (story 15), and once
- * completed its summary (story 16).
+ * re-inspections due (story 12), its checklist (story 15), once completed
+ * its summary (story 16), and its grade (story 24).
  */
 export function InspectionPage() {
   const {inspectionId} = useParams();
@@ -125,7 +126,12 @@ function InspectionView({inspectionId}: {inspectionId?: string}) {
           <PageHeader
             eyebrow={recordNumber('INS', detail.id)}
             title={detail.store.name}
-            actions={<InspectionStateBadge completedAt={detail.completedAt} />}
+            actions={
+              <Group gap="xs">
+                <InspectionStateBadge completedAt={detail.completedAt} />
+                <GradeBadge grade={detail.grade} />
+              </Group>
+            }
           />
           <Section title="Inspection details">
             <Field label="Store" value={detail.store.name} />
@@ -146,7 +152,11 @@ function InspectionView({inspectionId}: {inspectionId?: string}) {
             )}
           </Section>
           {detail.summary && (
-            <CompletionSummary summary={detail.summary} tickets={tickets} />
+            <CompletionSummary
+              summary={detail.summary}
+              grade={detail.grade}
+              tickets={tickets}
+            />
           )}
           {user?.role === 'inspector' && (
             <ReinspectionList

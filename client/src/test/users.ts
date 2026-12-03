@@ -34,6 +34,7 @@ export const inspection: InspectionDetail = {
   inspector: {firstName: 'Jordan', lastName: 'Reyes'},
   tickets: [],
   summary: null,
+  grade: null,
 };
 
 /** Ticket 12, a finding recorded on inspection 7. */

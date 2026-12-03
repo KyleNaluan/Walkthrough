@@ -1,7 +1,7 @@
 import {Group, Paper, SimpleGrid, Text} from '@mantine/core';
-import {CHECKLIST_ANSWER, recordNumber} from '../status';
-import type {ChecklistSummary, Ticket} from '../types';
-import {SeverityBadge} from './ui/Badges';
+import {CHECKLIST_ANSWER, itemsPassed, recordNumber} from '../status';
+import type {ChecklistSummary, Grade, Ticket} from '../types';
+import {GradeBadge, SeverityBadge} from './ui/Badges';
 import {Section} from './ui/Section';
 
 const COUNTS = [
@@ -11,18 +11,24 @@ const COUNTS = [
 ] as const;
 
 /**
- * A completed inspection's passed, failed and N/A items and its findings
- * (AC 16.1).
+ * A completed inspection's grade (AC 24.1), its passed, failed and N/A items
+ * and its findings (AC 16.1).
  */
 export function CompletionSummary({
   summary,
+  grade,
   tickets,
 }: {
   summary: ChecklistSummary;
+  grade: Grade | null;
   tickets: Ticket[];
 }) {
   return (
     <Section title="Summary">
+      <Group gap="xs">
+        <GradeBadge grade={grade} />
+        {grade && <Text fz="sm">{itemsPassed(grade)}</Text>}
+      </Group>
       <SimpleGrid cols={3} spacing="sm">
         {COUNTS.map(({answer, label}) => (
           <Paper key={answer} withBorder p="sm" ta="center">

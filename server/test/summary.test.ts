@@ -45,13 +45,24 @@ describe('summarizeStore (story 20)', () => {
     const summary = summarizeStore(
       [],
       [
-        {id: 7, startedAt: '2026-09-30T15:00:00.000Z', completedAt: null},
+        {
+          id: 7,
+          startedAt: '2026-09-30T15:00:00.000Z',
+          completedAt: null,
+          grade: null,
+        },
         {
           id: 9,
           startedAt: '2026-10-20T15:00:00.000Z',
           completedAt: '2026-10-20T16:00:00.000Z',
+          grade: null,
         },
-        {id: 8, startedAt: '2026-10-14T15:00:00.000Z', completedAt: null},
+        {
+          id: 8,
+          startedAt: '2026-10-14T15:00:00.000Z',
+          completedAt: null,
+          grade: null,
+        },
       ],
     );
     expect(summary.lastInspection).toEqual({
@@ -64,9 +75,91 @@ describe('summarizeStore (story 20)', () => {
   it('keeps an inspection that is still in progress (AC 20.1)', () => {
     const summary = summarizeStore(
       [],
-      [{id: 3, startedAt: '2026-11-01T15:00:00.000Z', completedAt: null}],
+      [
+        {
+          id: 3,
+          startedAt: '2026-11-01T15:00:00.000Z',
+          completedAt: null,
+          grade: null,
+        },
+      ],
     );
     expect(summary.lastInspection?.completedAt).toBeNull();
+  });
+
+  it("takes the latest completed inspection's grade, skipping one in progress (AC 24.6)", () => {
+    const summary = summarizeStore(
+      [],
+      [
+        {
+          id: 9,
+          startedAt: '2026-10-20T15:00:00.000Z',
+          completedAt: null,
+          grade: null,
+        },
+        {
+          id: 7,
+          startedAt: '2026-09-30T15:00:00.000Z',
+          completedAt: '2026-09-30T16:00:00.000Z',
+          grade: {letter: 'A', passed: 9, counted: 10},
+        },
+        {
+          id: 8,
+          startedAt: '2026-10-14T15:00:00.000Z',
+          completedAt: '2026-10-14T16:00:00.000Z',
+          grade: {letter: 'C', passed: 10, counted: 10},
+        },
+      ],
+    );
+    expect(summary.lastInspection?.id).toBe(9);
+    expect(summary.lastCompleted).toEqual({
+      id: 8,
+      completedAt: '2026-10-14T16:00:00.000Z',
+      grade: {letter: 'C', passed: 10, counted: 10},
+    });
+  });
+
+  it('takes the inspection completed last, even when another started later (AC 24.6)', () => {
+    // 7 started first but was completed after 8, which started and
+    // completed in between.
+    const summary = summarizeStore(
+      [],
+      [
+        {
+          id: 7,
+          startedAt: '2026-10-12T15:00:00.000Z',
+          completedAt: '2026-10-14T16:00:00.000Z',
+          grade: {letter: 'B', passed: 8, counted: 10},
+        },
+        {
+          id: 8,
+          startedAt: '2026-10-13T15:00:00.000Z',
+          completedAt: '2026-10-13T16:00:00.000Z',
+          grade: {letter: 'A', passed: 10, counted: 10},
+        },
+      ],
+    );
+    expect(summary.lastInspection?.id).toBe(8);
+    expect(summary.lastCompleted).toEqual({
+      id: 7,
+      completedAt: '2026-10-14T16:00:00.000Z',
+      grade: {letter: 'B', passed: 8, counted: 10},
+    });
+  });
+
+  it('has no latest grade when nothing is completed (AC 24.6)', () => {
+    const summary = summarizeStore(
+      [],
+      [
+        {
+          id: 3,
+          startedAt: '2026-11-01T15:00:00.000Z',
+          completedAt: null,
+          grade: null,
+        },
+      ],
+    );
+    expect(summary.lastCompleted).toBeNull();
   });
 
   it('is zero, zero and no inspection for a store never inspected (AC 20.2)', () => {
@@ -74,6 +167,7 @@ describe('summarizeStore (story 20)', () => {
       openTickets: 0,
       overdueTickets: 0,
       lastInspection: null,
+      lastCompleted: null,
     });
   });
 

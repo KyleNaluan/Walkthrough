@@ -38,6 +38,7 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Ivan', lastName: 'Checks'},
     findingCount: 2,
     completedAt: '2026-10-14T15:00:00.000Z',
+    grade: {letter: 'C', passed: 10, counted: 10},
   },
   {
     id: 7,
@@ -45,6 +46,7 @@ const history: InspectionSummary[] = [
     inspector: {firstName: 'Ina', lastName: 'Spector'},
     findingCount: 1,
     completedAt: '2026-09-30T16:00:00.000Z',
+    grade: {letter: 'A', passed: 9, counted: 10},
   },
 ];
 
@@ -78,6 +80,11 @@ describe('GET /api/stores/:storeId/summary (story 20)', () => {
         startedAt: '2026-10-14T14:05:00.000Z',
         completedAt: '2026-10-14T15:00:00.000Z',
       },
+      lastCompleted: {
+        id: 8,
+        completedAt: '2026-10-14T15:00:00.000Z',
+        grade: {letter: 'C', passed: 10, counted: 10},
+      },
     });
     expect(ticketsDb.listTickets).toHaveBeenCalledWith({storeIds: [1]});
     expect(inspectionsDb.listInspectionsForStore).toHaveBeenCalledWith(1);
@@ -102,7 +109,33 @@ describe('GET /api/stores/:storeId/summary (story 20)', () => {
       openTickets: 0,
       overdueTickets: 0,
       lastInspection: null,
+      lastCompleted: null,
     });
+  });
+
+  it("sends the latest completed inspection's grade (AC 24.6)", async () => {
+    vi.mocked(inspectionsDb.listInspectionsForStore).mockResolvedValue([
+      {...history[0], id: 9, completedAt: null, grade: null},
+      ...history,
+    ]);
+    const res = await request(app)
+      .get('/api/stores/1/summary')
+      .set(asUser('ownerA'));
+    expect(res.status).toBe(200);
+    expect(res.body.lastCompleted).toEqual({
+      id: 8,
+      completedAt: '2026-10-14T15:00:00.000Z',
+      grade: {letter: 'C', passed: 10, counted: 10},
+    });
+  });
+
+  it("refuses another owner's summary and sends no grade (AC 24.7)", async () => {
+    const res = await request(app)
+      .get('/api/stores/1/summary')
+      .set(asUser('ownerB'));
+    expect(res.status).toBe(403);
+    expect(res.body).toEqual({error: 'Access denied'});
+    expect(inspectionsDb.listInspectionsForStore).not.toHaveBeenCalled();
   });
 
   it("refuses another owner's store and sends no counts (AC 20.3)", async () => {
