@@ -51,6 +51,7 @@ function ticket(
     fixes,
     reinspections,
     extensionRequests: [],
+    acknowledgement: null,
   };
 }
 

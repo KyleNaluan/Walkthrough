@@ -10,6 +10,10 @@ import {apiGet} from '../api';
 import {useAuth} from '../auth/useAuth';
 import {Photo} from '../components/Photo';
 import {
+  AcknowledgeFinding,
+  AcknowledgementBadge,
+} from '../components/tickets/Acknowledgement';
+import {
   DeadlineExtension,
   ExtensionBadge,
 } from '../components/tickets/DeadlineExtension';
@@ -95,7 +99,13 @@ function Ticket({
         <SeverityBadge severity={ticket.severity} />
         {ticket.overdue && <OverdueBadge />}
         {pendingExtension(ticket) && <ExtensionBadge />}
+        <AcknowledgementBadge
+          ticket={ticket}
+          forInspector={user?.role === 'inspector'}
+        />
       </Group>
+
+      {isOwner && <AcknowledgeFinding ticket={ticket} onChange={onChange} />}
 
       {/* AC 11.3: the owner sees what still needs to be done. */}
       {ticket.status === 'changes_requested' &&
@@ -174,7 +184,8 @@ function Ticket({
  * One ticket: the finding, a timeline of its history (story 13), and the
  * next step for whoever is looking. Owners submit fixes (story 9) and ask for
  * a later deadline (story 17); inspectors approve (story 10) or request
- * changes (story 11) and decide extension requests (story 18). The server
+ * changes (story 11) and decide extension requests (story 18). Owners
+ * acknowledge a finding and inspectors see whether they have (story 26). The server
  * checks access and status for each step.
  */
 export function TicketDetailPage() {

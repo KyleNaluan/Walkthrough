@@ -160,6 +160,7 @@ function toRecord(t: FakeTicket): TicketRecord {
     })),
     // Extension requests are tested in extension-requests.test.ts.
     extensionRequests: [],
+    acknowledgement: null,
   };
 }
 

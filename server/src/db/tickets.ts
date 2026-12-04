@@ -193,6 +193,8 @@ interface TicketDetailRow {
   fix_submission: FixRow[];
   reinspection: ReinspectionRow[];
   extension_request: ExtensionRequestRow[];
+  acknowledged_at: string | null;
+  acknowledger: PersonRow | null;
 }
 
 const ticketDetailColumns = `
@@ -218,7 +220,9 @@ const ticketDetailColumns = `
       first_name, last_name
     ),
     decider:app_user!extension_request_decided_by_fkey(first_name, last_name)
-  )`;
+  ),
+  acknowledged_at,
+  acknowledger:app_user!ticket_acknowledged_by_fkey(first_name, last_name)`;
 
 function toFix(row: FixRow): FixSubmission {
   // review_is_complete in 001_schema.sql: decision, time and reviewer are
@@ -315,6 +319,14 @@ export async function getTicket(id: number): Promise<TicketRecord | null> {
     extensionRequests: [...data.extension_request]
       .sort((a, b) => a.extension_request_id - b.extension_request_id)
       .map(toExtensionRequest),
+    // acknowledgement_is_complete in 009: the time and owner are set together.
+    acknowledgement:
+      data.acknowledged_at && data.acknowledger
+        ? {
+            acknowledgedAt: data.acknowledged_at,
+            ownerName: fullName(data.acknowledger),
+          }
+        : null,
   };
 }
 
@@ -469,6 +481,24 @@ export async function decideExtension(
     p_inspector_id: inspectorId,
     p_decision: decision,
     p_comment: comment,
+  });
+  if (error) throw error;
+}
+
+// Story 26: owner acknowledges a finding ---------------------------------------
+
+/**
+ * Records that the store's owner has seen the finding (acknowledge_ticket in
+ * 009_acknowledgements_notifications.sql), which checks the ticket again under
+ * a lock. A refusal is a P0001 error.
+ */
+export async function acknowledgeTicket(
+  ticketId: number,
+  ownerId: string,
+): Promise<void> {
+  const {error} = await getSupabaseAdmin().rpc('acknowledge_ticket', {
+    p_ticket_id: ticketId,
+    p_owner_id: ownerId,
   });
   if (error) throw error;
 }
