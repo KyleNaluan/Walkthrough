@@ -1,7 +1,7 @@
-import {Anchor, Box, Group, Paper, Text} from '@mantine/core';
-import {IconPhoto} from '@tabler/icons-react';
+import {Anchor, Box, Button, Group, Paper, Text} from '@mantine/core';
+import {IconPhoto, IconPrinter} from '@tabler/icons-react';
 import {useState} from 'react';
-import {useParams} from 'react-router';
+import {Link, useParams} from 'react-router';
 import {apiGet} from '../api';
 import {useAuth} from '../auth/useAuth';
 import {Checklist} from '../components/Checklist';
@@ -130,6 +130,17 @@ function InspectionView({inspectionId}: {inspectionId?: string}) {
               <Group gap="xs">
                 <InspectionStateBadge completedAt={detail.completedAt} />
                 <GradeBadge grade={detail.grade} />
+                {/* Story 25: only a completed inspection has a report. */}
+                {detail.completedAt && (
+                  <Button
+                    component={Link}
+                    to={`/inspections/${detail.id}/print`}
+                    variant="default"
+                    leftSection={<IconPrinter size={18} />}
+                  >
+                    Print report
+                  </Button>
+                )}
               </Group>
             }
           />
