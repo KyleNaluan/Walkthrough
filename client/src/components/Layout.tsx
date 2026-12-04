@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react';
 import {NavLink, Outlet, useMatch} from 'react-router';
 import {useAuth} from '../auth/useAuth';
+import {NotificationBell} from './NotificationBell';
 import {Emblem} from './ui/Emblem';
 
 const ROLE_LABEL = {inspector: 'Inspector', store_owner: 'Store owner'};
@@ -62,6 +63,8 @@ export function Layout() {
               </Text>
             </Stack>
           )}
+          {/* Story 27: the unread count, on every page. */}
+          <NotificationBell />
           <Button
             variant="white"
             color="navy"

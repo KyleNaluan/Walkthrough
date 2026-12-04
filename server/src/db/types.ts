@@ -222,3 +222,26 @@ export interface ChecklistEntry {
 
 /** How many items a completed inspection passed, failed and marked N/A. */
 export type ChecklistSummary = Record<ChecklistAnswer, number>;
+
+// Story 27: in-app notifications (009).
+export type NotificationKind =
+  | 'new_finding'
+  | 'fix_submitted'
+  | 'fix_approved'
+  | 'changes_requested'
+  | 'reinspection_scheduled'
+  | 'reinspection_passed'
+  | 'reinspection_failed'
+  | 'deadline_soon';
+
+/** One notification about a ticket; `deadline` only for deadline_soon. */
+export interface Notification {
+  id: number;
+  kind: NotificationKind;
+  ticketId: number;
+  ticketDescription: string;
+  storeName: string;
+  deadline: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
