@@ -85,6 +85,7 @@ describe('buildSeedPlan', () => {
     changes_requested: 'changes_requested',
     reinspection_scheduled: 'reinspection_scheduled',
     resolved: 'approved',
+    withdrawn: undefined, // not in the seed data (story 30)
   };
 
   it.each(

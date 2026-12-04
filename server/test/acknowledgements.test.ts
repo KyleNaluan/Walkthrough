@@ -47,6 +47,8 @@ function toRecord(t: FakeTicket): TicketRecord {
       acknowledgedAt: t.acknowledgement.at,
       ownerName: name(t.acknowledgement.ownerId),
     },
+    withdrawal: null,
+    edit: null,
   };
 }
 

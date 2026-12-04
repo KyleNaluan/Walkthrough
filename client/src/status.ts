@@ -10,6 +10,8 @@ export const TICKET_STATUS: Record<
   changes_requested: {label: 'Changes requested', color: 'red'},
   reinspection_scheduled: {label: 'Re-inspection scheduled', color: 'grape'},
   resolved: {label: 'Resolved', color: 'green'},
+  // Story 30: closed without a fix.
+  withdrawn: {label: 'Withdrawn', color: 'gray'},
 };
 
 export const SEVERITY: Record<Severity, {label: string; color: string}> = {

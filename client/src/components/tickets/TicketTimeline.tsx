@@ -237,6 +237,7 @@ function entries(ticket: TicketDetail): Entry[] {
     ),
     ...extensionEntries(ticket.extensionRequests),
     ...acknowledgementEntries(ticket),
+    ...findingChangeEntries(ticket),
   ].sort((a, b) => a.at - b.at);
 }
 
@@ -254,6 +255,38 @@ function acknowledgementEntries(ticket: TicketDetail): Entry[] {
       color: 'teal',
     },
   ];
+}
+
+/** The last edit and the withdrawal, if any (AC 30.1, 30.3). */
+function findingChangeEntries(ticket: TicketDetail): Entry[] {
+  const changes: Entry[] = [];
+  if (ticket.edit) {
+    changes.push({
+      key: 'edited',
+      at: microseconds(ticket.edit.editedAt),
+      label: 'Finding edit',
+      title: 'Finding edited',
+      date: formatDateTime(ticket.edit.editedAt),
+      body: <Text fz="sm">by {ticket.edit.inspectorName}</Text>,
+    });
+  }
+  if (ticket.withdrawal) {
+    changes.push({
+      key: 'withdrawn',
+      at: microseconds(ticket.withdrawal.withdrawnAt),
+      label: 'Withdrawal',
+      title: 'Finding withdrawn',
+      date: formatDateTime(ticket.withdrawal.withdrawnAt),
+      color: 'gray',
+      body: (
+        <>
+          <Text fz="sm">by {ticket.withdrawal.inspectorName}</Text>
+          <Text>{ticket.withdrawal.reason}</Text>
+        </>
+      ),
+    });
+  }
+  return changes;
 }
 
 /** A ticket's history, oldest first (story 13). */

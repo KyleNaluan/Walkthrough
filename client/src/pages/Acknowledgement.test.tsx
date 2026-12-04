@@ -30,6 +30,8 @@ function ticket(
     reinspections: [],
     extensionRequests: [],
     acknowledgement,
+    withdrawal: null,
+    edit: null,
   };
 }
 

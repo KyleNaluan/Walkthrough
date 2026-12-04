@@ -39,6 +39,8 @@ function ticket(
     reinspections: [],
     extensionRequests,
     acknowledgement: null,
+    withdrawal: null,
+    edit: null,
   };
 }
 

@@ -17,6 +17,11 @@ import {
   DeadlineExtension,
   ExtensionBadge,
 } from '../components/tickets/DeadlineExtension';
+import {
+  EditedNote,
+  ManageFinding,
+  WithdrawnNotice,
+} from '../components/tickets/ManageFinding';
 import {ReviewForm} from '../components/tickets/ReviewForm';
 import {SubmitFixForm} from '../components/tickets/SubmitFixForm';
 import {TicketTimeline} from '../components/tickets/TicketTimeline';
@@ -105,6 +110,7 @@ function Ticket({
         />
       </Group>
 
+      <WithdrawnNotice ticket={ticket} />
       {isOwner && <AcknowledgeFinding ticket={ticket} onChange={onChange} />}
 
       {/* AC 11.3: the owner sees what still needs to be done. */}
@@ -131,6 +137,7 @@ function Ticket({
             {formatDateTime(ticket.recordedAt)}
           </Field>
         </SimpleGrid>
+        <EditedNote ticket={ticket} />
         <Box maw={360}>
           <Photo
             alt="Photo of the finding"
@@ -176,6 +183,10 @@ function Ticket({
       )}
 
       <DeadlineExtension ticket={ticket} onChange={onChange} />
+
+      {user?.role === 'inspector' && (
+        <ManageFinding ticket={ticket} onChange={onChange} />
+      )}
     </>
   );
 }
@@ -185,7 +196,8 @@ function Ticket({
  * next step for whoever is looking. Owners submit fixes (story 9) and ask for
  * a later deadline (story 17); inspectors approve (story 10) or request
  * changes (story 11) and decide extension requests (story 18). Owners
- * acknowledge a finding and inspectors see whether they have (story 26). The server
+ * acknowledge a finding and inspectors see whether they have (story 26).
+ * Inspectors edit or withdraw a finding (story 30). The server
  * checks access and status for each step.
  */
 export function TicketDetailPage() {
