@@ -236,7 +236,24 @@ function entries(ticket: TicketDetail): Entry[] {
       reinspectionEntry(reinspection, index + 1),
     ),
     ...extensionEntries(ticket.extensionRequests),
+    ...acknowledgementEntries(ticket),
   ].sort((a, b) => a.at - b.at);
+}
+
+/** When the owner acknowledged the finding, if they have (AC 26.1). */
+function acknowledgementEntries(ticket: TicketDetail): Entry[] {
+  const {acknowledgement} = ticket;
+  if (!acknowledgement) return [];
+  return [
+    {
+      key: 'acknowledged',
+      at: microseconds(acknowledgement.acknowledgedAt),
+      label: 'Acknowledgement',
+      title: `Acknowledged by ${acknowledgement.ownerName}`,
+      date: formatDateTime(acknowledgement.acknowledgedAt),
+      color: 'teal',
+    },
+  ];
 }
 
 /** A ticket's history, oldest first (story 13). */

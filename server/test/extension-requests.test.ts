@@ -110,6 +110,7 @@ function toRecord(t: FakeTicket): TicketRecord {
         deciderName: name(decision.deciderId),
       },
     })),
+    acknowledgement: null,
   };
 }
 

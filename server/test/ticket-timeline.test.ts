@@ -32,6 +32,8 @@ describe('getTicket query (story 13)', () => {
     fix_submission: [],
     reinspection: [],
     extension_request: [],
+    acknowledged_at: null,
+    acknowledger: null,
   };
 
   it('asks for the fixes with their reviews, each re-inspection with its visit and each extension request (AC 13.1, 17.1)', async () => {
@@ -54,7 +56,11 @@ describe('getTicket query (story 13)', () => {
         'requester:app_user!extension_request_requested_by_fkey(' +
         'first_name,last_name),' +
         'decider:app_user!extension_request_decided_by_fkey(' +
-        'first_name,last_name))',
+        'first_name,last_name)),' +
+        // Story 26: ticket has more than one link to app_user too.
+        'acknowledged_at,' +
+        'acknowledger:app_user!ticket_acknowledged_by_fkey(' +
+        'first_name,last_name)',
     );
   });
 
@@ -211,5 +217,24 @@ describe('getTicket query (story 13)', () => {
         decision: null,
       },
     ]);
+  });
+
+  it('gives the owner who acknowledged the finding and when (AC 26.1)', async () => {
+    fakeQuery({
+      ...dbRow,
+      acknowledged_at: '2026-10-02T15:00:00+00:00',
+      acknowledger: {first_name: 'Olivia', last_name: 'Owner'},
+    });
+    const ticket = await ticketsDb.getTicket(4);
+    expect(ticket!.acknowledgement).toEqual({
+      acknowledgedAt: '2026-10-02T15:00:00+00:00',
+      ownerName: 'Olivia Owner',
+    });
+  });
+
+  it('gives no acknowledgement until the owner sends one (AC 26.4)', async () => {
+    fakeQuery(dbRow);
+    const ticket = await ticketsDb.getTicket(4);
+    expect(ticket!.acknowledgement).toBeNull();
   });
 });
