@@ -34,6 +34,11 @@ describe('getTicket query (story 13)', () => {
     extension_request: [],
     acknowledged_at: null,
     acknowledger: null,
+    withdrawn_at: null,
+    withdrawal_reason: null,
+    withdrawer: null,
+    edited_at: null,
+    editor: null,
   };
 
   it('asks for the fixes with their reviews, each re-inspection with its visit and each extension request (AC 13.1, 17.1)', async () => {
@@ -60,7 +65,11 @@ describe('getTicket query (story 13)', () => {
         // Story 26: ticket has more than one link to app_user too.
         'acknowledged_at,' +
         'acknowledger:app_user!ticket_acknowledged_by_fkey(' +
-        'first_name,last_name)',
+        'first_name,last_name),' +
+        // Story 30.
+        'withdrawn_at,withdrawal_reason,' +
+        'withdrawer:app_user!ticket_withdrawn_by_fkey(first_name,last_name),' +
+        'edited_at,editor:app_user!ticket_edited_by_fkey(first_name,last_name)',
     );
   });
 
@@ -236,5 +245,36 @@ describe('getTicket query (story 13)', () => {
     fakeQuery(dbRow);
     const ticket = await ticketsDb.getTicket(4);
     expect(ticket!.acknowledgement).toBeNull();
+  });
+
+  it('gives who withdrew the finding, when and why (AC 30.3)', async () => {
+    fakeQuery({
+      ...dbRow,
+      status: 'withdrawn',
+      withdrawn_at: '2026-10-03T15:00:00+00:00',
+      withdrawal_reason: 'Recorded at the wrong store',
+      withdrawer: {first_name: 'Ina', last_name: 'Spector'},
+    });
+    const ticket = await ticketsDb.getTicket(4);
+    expect(ticket!.withdrawal).toEqual({
+      withdrawnAt: '2026-10-03T15:00:00+00:00',
+      inspectorName: 'Ina Spector',
+      reason: 'Recorded at the wrong store',
+    });
+    expect(ticket!.edit).toBeNull();
+  });
+
+  it('gives the last edit of the finding (AC 30.1)', async () => {
+    fakeQuery({
+      ...dbRow,
+      edited_at: '2026-10-01T16:00:00+00:00',
+      editor: {first_name: 'Ivan', last_name: 'Checks'},
+    });
+    const ticket = await ticketsDb.getTicket(4);
+    expect(ticket!.edit).toEqual({
+      editedAt: '2026-10-01T16:00:00+00:00',
+      inspectorName: 'Ivan Checks',
+    });
+    expect(ticket!.withdrawal).toBeNull();
   });
 });

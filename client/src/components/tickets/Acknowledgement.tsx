@@ -2,6 +2,7 @@ import {Badge, Button, Group, Paper, Text} from '@mantine/core';
 import {IconAlertCircle, IconEye, IconEyeOff} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiPost} from '../../api';
+import {isClosed} from '../../lib/closed';
 import {formatDate} from '../../lib/format';
 import type {TicketDetail} from '../../types';
 
@@ -23,7 +24,7 @@ export function AcknowledgementBadge({
       </Badge>
     );
   }
-  if (!forInspector || ticket.status === 'resolved') return null;
+  if (!forInspector || isClosed(ticket.status)) return null;
   return (
     <Badge
       color="gray"
@@ -50,7 +51,7 @@ export function AcknowledgeFinding({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (ticket.acknowledgement || ticket.status === 'resolved') return null;
+  if (ticket.acknowledgement || isClosed(ticket.status)) return null;
 
   async function acknowledge() {
     setBusy(true);

@@ -111,6 +111,8 @@ function toRecord(t: FakeTicket): TicketRecord {
       },
     })),
     acknowledgement: null,
+    withdrawal: null,
+    edit: null,
   };
 }
 
