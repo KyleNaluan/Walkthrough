@@ -30,8 +30,8 @@ import {
 import {requireRole, requireUser} from '../middleware/auth.js';
 
 // Stories 8-12 (ticket list, submit a fix, approve, request changes,
-// re-inspection), 17 and 18 (request and decide a deadline extension) and 26
-// (acknowledge a finding).
+// re-inspection), 17 and 18 (request and decide a deadline extension), 26
+// (acknowledge a finding) and 30 (edit or withdraw a finding).
 export const ticketsRouter = Router();
 
 // Story 8: the ticket list ----------------------------------------------------
@@ -42,6 +42,7 @@ const TICKET_STATUSES = [
   'changes_requested',
   'reinspection_scheduled',
   'resolved',
+  'withdrawn',
 ] as const satisfies readonly TicketStatus[];
 
 const listQuery = z.object({
@@ -263,6 +264,13 @@ ticketsRouter.post(
 // Story 17: request a deadline extension --------------------------------------
 
 const ALREADY_RESOLVED = 'This ticket is already resolved';
+const WITHDRAWN = 'This finding was withdrawn';
+
+/** 409 for a resolved or withdrawn (story 30) ticket: nothing more to do. */
+function assertNotClosed(ticket: tickets.TicketRecord): void {
+  if (ticket.status === 'resolved') throw new HttpError(409, ALREADY_RESOLVED);
+  if (ticket.status === 'withdrawn') throw new HttpError(409, WITHDRAWN);
+}
 const ALREADY_WAITING = 'An extension request is already waiting';
 const NOT_LATER = 'New deadline must be after the current one';
 
@@ -286,9 +294,7 @@ ticketsRouter.post(
     // Access first, so another store's owner learns nothing but "Access
     // denied" (AC 17.6).
     const ticket = await loadTicket(req.user!, ticketId);
-    if (ticket.status === 'resolved') {
-      throw new HttpError(409, ALREADY_RESOLVED); // AC 17.5
-    }
+    assertNotClosed(ticket); // AC 17.5
     if (ticket.extensionRequests.some((r) => r.status === 'pending')) {
       throw new HttpError(409, ALREADY_WAITING); // AC 17.4
     }
@@ -327,11 +333,9 @@ ticketsRouter.post(
   async (req, res) => {
     const {ticketId, requestId} = parseParams(decisionParams, req);
     const ticket = await loadTicket(req.user!, ticketId);
-    // Resolving a ticket closes its request (007), and a resolved ticket's
-    // deadline no longer matters.
-    if (ticket.status === 'resolved') {
-      throw new HttpError(409, ALREADY_RESOLVED);
-    }
+    // Resolving or withdrawing a ticket closes its request (007, 008), and
+    // a closed ticket's deadline no longer matters.
+    assertNotClosed(ticket);
     const {decision, comment} = parseBody(decisionBody, req);
     const pending = ticket.extensionRequests.find(
       (r) => r.status === 'pending',
@@ -369,14 +373,92 @@ ticketsRouter.post(
   async (req, res) => {
     const {ticketId} = parseParams(ticketParams, req);
     const ticket = await loadTicket(req.user!, ticketId);
-    if (ticket.status === 'resolved') {
-      throw new HttpError(409, ALREADY_RESOLVED);
-    }
+    assertNotClosed(ticket);
     if (ticket.acknowledgement) {
       throw new HttpError(409, ALREADY_ACKNOWLEDGED); // AC 26.2
     }
     // acknowledge_ticket checks again under a lock, in case two arrive at once.
     await tickets.acknowledgeTicket(ticketId, req.user!.id);
+    res.json(await reloadTicket(ticketId));
+  },
+);
+
+// Story 30: edit or withdraw a finding ------------------------------------------
+
+const RESPONDED = 'The owner has already responded';
+const ALREADY_WITHDRAWN = 'This finding was already withdrawn';
+const EXTENSION_WAITING =
+  'Decide the waiting extension request before changing the deadline';
+const REASON_REQUIRED = 'A reason is required to withdraw a finding';
+
+/** The finding as edited; a new deadline can't be in the past. */
+function editBody(current: string) {
+  return z.object({
+    description: nonBlank('Description'),
+    severity: z.enum(['low', 'medium', 'high'], 'Severity is required'),
+    // An overdue finding can keep its deadline while the text is fixed.
+    deadline: z.iso
+      .date('Deadline must be a date')
+      .refine(
+        (date) => date === current || date >= today(),
+        'Deadline cannot be in the past',
+      ),
+  });
+}
+
+/**
+ * The inspector changes a finding's description, severity and deadline,
+ * until the owner sends a fix (AC 30.1, 30.2). Store owners get "Access
+ * denied" (AC 30.4).
+ */
+ticketsRouter.put(
+  '/tickets/:ticketId',
+  requireUser,
+  requireRole('inspector'),
+  async (req, res) => {
+    const {ticketId} = parseParams(ticketParams, req);
+    const ticket = await loadTicket(req.user!, ticketId);
+    if (ticket.status === 'withdrawn') throw new HttpError(409, WITHDRAWN);
+    if (ticket.fixes.length > 0) throw new HttpError(409, RESPONDED); // AC 30.2
+    const finding = parseBody(editBody(ticket.deadline), req);
+    if (
+      finding.deadline !== ticket.deadline &&
+      ticket.extensionRequests.some((r) => r.status === 'pending')
+    ) {
+      throw new HttpError(409, EXTENSION_WAITING, {
+        deadline: EXTENSION_WAITING,
+      });
+    }
+    // edit_finding checks again under a lock, so a fix sent meanwhile wins.
+    await tickets.editFinding(ticketId, req.user!.id, finding);
+    res.json(await reloadTicket(ticketId));
+  },
+);
+
+const withdrawBody = z.object({
+  reason: z.string(REASON_REQUIRED).trim().min(1, REASON_REQUIRED),
+});
+
+/**
+ * The inspector withdraws a finding with a reason (AC 30.3). It is closed:
+ * not open, not overdue, and shown in the timeline. Store owners get
+ * "Access denied" (AC 30.4).
+ */
+ticketsRouter.post(
+  '/tickets/:ticketId/withdraw',
+  requireUser,
+  requireRole('inspector'),
+  async (req, res) => {
+    const {ticketId} = parseParams(ticketParams, req);
+    const ticket = await loadTicket(req.user!, ticketId);
+    if (ticket.status === 'resolved') {
+      throw new HttpError(409, ALREADY_RESOLVED);
+    }
+    if (ticket.status === 'withdrawn') {
+      throw new HttpError(409, ALREADY_WITHDRAWN);
+    }
+    const {reason} = parseBody(withdrawBody, req);
+    await tickets.withdrawFinding(ticketId, req.user!.id, reason);
     res.json(await reloadTicket(ticketId));
   },
 );

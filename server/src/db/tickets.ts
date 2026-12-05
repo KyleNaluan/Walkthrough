@@ -195,6 +195,11 @@ interface TicketDetailRow {
   extension_request: ExtensionRequestRow[];
   acknowledged_at: string | null;
   acknowledger: PersonRow | null;
+  withdrawn_at: string | null;
+  withdrawal_reason: string | null;
+  withdrawer: PersonRow | null;
+  edited_at: string | null;
+  editor: PersonRow | null;
 }
 
 const ticketDetailColumns = `
@@ -222,7 +227,11 @@ const ticketDetailColumns = `
     decider:app_user!extension_request_decided_by_fkey(first_name, last_name)
   ),
   acknowledged_at,
-  acknowledger:app_user!ticket_acknowledged_by_fkey(first_name, last_name)`;
+  acknowledger:app_user!ticket_acknowledged_by_fkey(first_name, last_name),
+  withdrawn_at, withdrawal_reason,
+  withdrawer:app_user!ticket_withdrawn_by_fkey(first_name, last_name),
+  edited_at,
+  editor:app_user!ticket_edited_by_fkey(first_name, last_name)`;
 
 function toFix(row: FixRow): FixSubmission {
   // review_is_complete in 001_schema.sql: decision, time and reviewer are
@@ -326,6 +335,19 @@ export async function getTicket(id: number): Promise<TicketRecord | null> {
             acknowledgedAt: data.acknowledged_at,
             ownerName: fullName(data.acknowledger),
           }
+        : null,
+    // withdrawal_is_complete and edit_is_complete in 008.
+    withdrawal:
+      data.withdrawn_at && data.withdrawer && data.withdrawal_reason
+        ? {
+            withdrawnAt: data.withdrawn_at,
+            inspectorName: fullName(data.withdrawer),
+            reason: data.withdrawal_reason,
+          }
+        : null,
+    edit:
+      data.edited_at && data.editor
+        ? {editedAt: data.edited_at, inspectorName: fullName(data.editor)}
         : null,
   };
 }
@@ -499,6 +521,45 @@ export async function acknowledgeTicket(
   const {error} = await getSupabaseAdmin().rpc('acknowledge_ticket', {
     p_ticket_id: ticketId,
     p_owner_id: ownerId,
+  });
+  if (error) throw error;
+}
+
+// Story 30: edit or withdraw a finding ------------------------------------------
+
+/**
+ * Changes a finding's description, severity and deadline (edit_finding in
+ * 008_withdrawn_findings.sql), which refuses once any fix exists. A refusal
+ * is a P0001 error.
+ */
+export async function editFinding(
+  ticketId: number,
+  inspectorId: string,
+  finding: {description: string; severity: Severity; deadline: string},
+): Promise<void> {
+  const {error} = await getSupabaseAdmin().rpc('edit_finding', {
+    p_ticket_id: ticketId,
+    p_inspector_id: inspectorId,
+    p_description: finding.description,
+    p_severity: finding.severity,
+    p_deadline: finding.deadline,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Closes a finding as withdrawn, with the reason (withdraw_finding in
+ * 008_withdrawn_findings.sql). A refusal is a P0001 error.
+ */
+export async function withdrawFinding(
+  ticketId: number,
+  inspectorId: string,
+  reason: string,
+): Promise<void> {
+  const {error} = await getSupabaseAdmin().rpc('withdraw_finding', {
+    p_ticket_id: ticketId,
+    p_inspector_id: inspectorId,
+    p_reason: reason,
   });
   if (error) throw error;
 }

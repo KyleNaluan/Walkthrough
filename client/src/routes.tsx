@@ -6,8 +6,10 @@ import {Layout} from './components/Layout';
 import {Loading} from './components/ui/LoadState';
 import {LoginPage} from './pages/LoginPage';
 import {NewOwnerPage} from './pages/NewOwnerPage';
+import {InspectionReportPage} from './pages/InspectionReportPage';
 import {NewStorePage} from './pages/NewStorePage';
 import {NotFoundPage} from './pages/NotFoundPage';
+import {NotificationsPage} from './pages/NotificationsPage';
 import {StoreDetailPage} from './pages/StoreDetailPage';
 import {StoresPage} from './pages/StoresPage';
 import {TicketsPage} from './pages/TicketsPage';
@@ -51,6 +53,7 @@ export function AppRoutes() {
           />
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/owners/new" element={<NewOwnerPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route
             path="/tickets/:ticketId"
             element={
@@ -60,6 +63,12 @@ export function AppRoutes() {
             }
           />
         </Route>
+        {/* Story 25: outside the layout, so the report prints with no
+            app header or navigation. */}
+        <Route
+          path="/inspections/:inspectionId/print"
+          element={<InspectionReportPage />}
+        />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
