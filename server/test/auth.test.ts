@@ -1,9 +1,13 @@
 import request from 'supertest';
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {app} from '../src/app.js';
-import {signIn, signOut} from '../src/lib/auth.js';
+import * as storesDb from '../src/db/stores.js';
+import {getUserById} from '../src/db/users.js';
+import {signIn, signOut, verifyToken} from '../src/lib/auth.js';
 import {asUser} from './helpers/auth.js';
 import {users} from './helpers/users.js';
+
+vi.mock('../src/db/stores.js');
 
 describe('POST /api/auth/login', () => {
   it('returns a token and the user on success', async () => {
@@ -115,6 +119,47 @@ describe('POST /api/auth/logout', () => {
     const res = await request(app).post('/api/auth/logout');
     expect(res.status).toBe(401);
     expect(signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe('an expired token (story 31)', () => {
+  // Supabase refuses an expired or revoked token, so verifyToken returns null.
+  const expired = {Authorization: 'Bearer expired-token'};
+
+  beforeEach(() => {
+    vi.mocked(verifyToken).mockClear();
+    vi.mocked(getUserById).mockClear();
+  });
+
+  it('refuses an expired token with "Not logged in" and returns nothing (AC 31.3)', async () => {
+    const res = await request(app).get('/api/me').set(expired);
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({error: 'Not logged in'});
+    expect(verifyToken).toHaveBeenCalledWith('expired-token');
+    expect(getUserById).not.toHaveBeenCalled();
+  });
+
+  it('refuses a change sent with an expired token and saves nothing (AC 31.3)', async () => {
+    const res = await request(app).post('/api/stores').set(expired).send({
+      name: 'Corner Deli',
+      address: '1 Main St',
+      ownerId: users.ownerB.id,
+    });
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({error: 'Not logged in'});
+    expect(getUserById).not.toHaveBeenCalled();
+    expect(storesDb.storeExists).not.toHaveBeenCalled();
+    expect(storesDb.createStore).not.toHaveBeenCalled();
+  });
+
+  it('refuses a token after it was revoked (AC 31.3)', async () => {
+    // What the idle timeout does: revoke, after which Supabase refuses it.
+    await request(app).post('/api/auth/logout').set(asUser('ownerA'));
+    expect(signOut).toHaveBeenCalledWith('test-ownerA');
+    vi.mocked(verifyToken).mockResolvedValueOnce(null);
+    const res = await request(app).get('/api/me').set(asUser('ownerA'));
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({error: 'Not logged in'});
   });
 });
 

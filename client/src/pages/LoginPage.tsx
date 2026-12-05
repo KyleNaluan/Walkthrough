@@ -12,11 +12,16 @@ import {
   Title,
 } from '@mantine/core';
 import {useForm} from '@mantine/form';
-import {IconAlertCircle, IconShieldLock} from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconClockHour4,
+  IconShieldLock,
+} from '@tabler/icons-react';
 import {useState} from 'react';
 import {Navigate, useLocation, useNavigate} from 'react-router';
 import {ApiError} from '../api';
-import {landingPathFor, useAuth} from '../auth/useAuth';
+import {SESSION_EXPIRED_MESSAGE} from '../auth/idleTimeout';
+import {landingPathFor, useAuth, type LoginPageState} from '../auth/useAuth';
 import {Emblem} from '../components/ui/Emblem';
 
 const required = (label: string) => (value: string) =>
@@ -24,10 +29,12 @@ const required = (label: string) => (value: string) =>
 
 /** The login form. A blank field is marked and nothing is sent. */
 export function LoginPage() {
-  const {user, login} = useAuth();
+  const {user, login, sessionExpired} = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
+  // Hidden once the user tries to log in, so it can't sit beside an error.
+  const [expiredSeen, setExpiredSeen] = useState(false);
   const [busy, setBusy] = useState(false);
   const form = useForm({
     initialValues: {email: '', password: ''},
@@ -41,9 +48,14 @@ export function LoginPage() {
   async function handleSubmit({email, password}: typeof form.values) {
     setBusy(true);
     setError(null);
+    setExpiredSeen(true);
+    // After a timeout the next person on a shared tablet is likely someone
+    // else, so they start at their landing page, not the last user's page.
+    const from = sessionExpired
+      ? undefined
+      : (location.state as LoginPageState | null)?.from;
     try {
       await login(email, password);
-      const from = (location.state as {from?: string} | null)?.from;
       navigate(from ?? '/', {replace: true});
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not log in');
@@ -81,6 +93,15 @@ export function LoginPage() {
             </Title>
             <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
               <Stack>
+                {sessionExpired && !expiredSeen && (
+                  <Alert
+                    color="yellow"
+                    variant="light"
+                    icon={<IconClockHour4 size={18} />}
+                  >
+                    {SESSION_EXPIRED_MESSAGE}
+                  </Alert>
+                )}
                 <TextInput
                   label="Email"
                   type="email"
