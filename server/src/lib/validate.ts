@@ -57,8 +57,13 @@ export function notInPast(field: string) {
     .refine((date) => date >= today(), `${field} cannot be in the past`);
 }
 
+/** Resolved and withdrawn (story 30) tickets need nothing more. */
+export function isClosed(status: TicketStatus): boolean {
+  return status === 'resolved' || status === 'withdrawn';
+}
+
 /**
- * True when the deadline has passed and the ticket isn't resolved. `on` is
+ * True when the deadline has passed and the ticket isn't closed. `on` is
  * the YYYY-MM-DD date to judge by, today by default.
  */
 export function isOverdue(
@@ -66,5 +71,5 @@ export function isOverdue(
   status: TicketStatus,
   on: string = today(),
 ): boolean {
-  return deadline < on && status !== 'resolved';
+  return deadline < on && !isClosed(status);
 }

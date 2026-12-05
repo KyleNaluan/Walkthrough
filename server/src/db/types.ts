@@ -8,7 +8,9 @@ export type TicketStatus =
   | 'pending_review'
   | 'changes_requested'
   | 'reinspection_scheduled'
-  | 'resolved';
+  | 'resolved'
+  // From 008: closed without a fix, like resolved (story 30).
+  | 'withdrawn';
 export type ReviewDecision =
   'approved' | 'changes_requested' | 'reinspection_scheduled';
 export type ReinspectionOutcome = 'pending' | 'passed' | 'failed';
@@ -166,6 +168,25 @@ export interface Reinspection {
   } | null;
 }
 
+/** An inspector withdrawing a finding, with the reason (story 30). */
+export interface Withdrawal {
+  withdrawnAt: string;
+  inspectorName: string;
+  reason: string;
+}
+
+/** The last change to a finding's description, severity or deadline. */
+export interface FindingEdit {
+  editedAt: string;
+  inspectorName: string;
+}
+
+/** Who acknowledged a finding for the store, and when (story 26). */
+export interface Acknowledgement {
+  acknowledgedAt: string;
+  ownerName: string;
+}
+
 /** An inspector's decision on an extension request (story 18). */
 export interface ExtensionDecision {
   comment: string | null;
@@ -206,6 +227,12 @@ export interface TicketDetail {
   fixes: FixSubmission[];
   reinspections: Reinspection[];
   extensionRequests: ExtensionRequest[];
+  /** The owner's acknowledgement of the finding, or null (story 26). */
+  acknowledgement: Acknowledgement | null;
+  /** Why and by whom the finding was withdrawn, or null (story 30). */
+  withdrawal: Withdrawal | null;
+  /** The last edit of the finding, or null if never edited (story 30). */
+  edit: FindingEdit | null;
 }
 
 /**
@@ -221,3 +248,26 @@ export interface ChecklistEntry {
 
 /** How many items a completed inspection passed, failed and marked N/A. */
 export type ChecklistSummary = Record<ChecklistAnswer, number>;
+
+// Story 27: in-app notifications (009).
+export type NotificationKind =
+  | 'new_finding'
+  | 'fix_submitted'
+  | 'fix_approved'
+  | 'changes_requested'
+  | 'reinspection_scheduled'
+  | 'reinspection_passed'
+  | 'reinspection_failed'
+  | 'deadline_soon';
+
+/** One notification about a ticket; `deadline` only for deadline_soon. */
+export interface Notification {
+  id: number;
+  kind: NotificationKind;
+  ticketId: number;
+  ticketDescription: string;
+  storeName: string;
+  deadline: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
