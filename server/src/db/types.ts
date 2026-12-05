@@ -34,6 +34,15 @@ export interface StoreRow {
   owner_id: string;
 }
 
+// From database/010_store_suspensions.sql.
+export interface StoreSuspensionRow {
+  store_suspension_id: number;
+  store_id: number;
+  reason: string;
+  suspended_at: string;
+  lifted_at: string | null;
+}
+
 export interface InspectionRow {
   inspection_id: number;
   started_at: string;
@@ -66,6 +75,21 @@ export interface Store {
   name: string;
   address: string;
   ownerId: string;
+}
+
+/** A store suspension (story 29). It is active while liftedAt is null. */
+export interface StoreSuspension {
+  id: number;
+  storeId: number;
+  reason: string;
+  suspendedAt: string;
+  liftedAt: string | null;
+}
+
+/** A store as the store list and store page get it, with any suspension. */
+export interface StoreWithSuspension extends Store {
+  /** The active suspension, or null if the store is not suspended. */
+  suspension: StoreSuspension | null;
 }
 
 export interface Inspection {

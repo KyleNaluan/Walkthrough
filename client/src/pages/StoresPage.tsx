@@ -16,6 +16,7 @@ import {
 } from '@tabler/icons-react';
 import {Link, useSearchParams} from 'react-router';
 import {useAuth} from '../auth/useAuth';
+import {SuspendedBadge} from '../components/ui/Badges';
 import {LoadFailed, Loading} from '../components/ui/LoadState';
 import {PageHeader} from '../components/ui/PageHeader';
 import {searchStores} from '../lib/searchStores';
@@ -39,7 +40,10 @@ function StoreRow({store}: {store: Store}) {
           style={{flexShrink: 0}}
         />
         <Stack gap={0} flex={1} miw={0}>
-          <Text fw={600}>{store.name}</Text>
+          <Group gap="xs" wrap="wrap">
+            <Text fw={600}>{store.name}</Text>
+            {store.suspension && <SuspendedBadge />}
+          </Group>
           <Text fz="sm" c="dimmed">
             {store.address}
           </Text>

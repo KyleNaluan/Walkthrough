@@ -1,5 +1,9 @@
 import {Badge} from '@mantine/core';
-import {IconAlertTriangle, IconClockExclamation} from '@tabler/icons-react';
+import {
+  IconAlertTriangle,
+  IconBan,
+  IconClockExclamation,
+} from '@tabler/icons-react';
 import {
   CHECKLIST_ANSWER,
   GRADE,
@@ -69,6 +73,15 @@ export function InspectionStateBadge({
   return (
     <Badge color={color} variant="light">
       {label}
+    </Badge>
+  );
+}
+
+/** A store that is suspended and must stay closed (AC 29.1). */
+export function SuspendedBadge() {
+  return (
+    <Badge color="red" variant="filled" leftSection={<IconBan size={12} />}>
+      Suspended
     </Badge>
   );
 }

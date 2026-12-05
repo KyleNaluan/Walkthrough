@@ -6,6 +6,8 @@ import {ApiError, apiPost} from '../api';
 import {useAuth} from '../auth/useAuth';
 import {InspectionHistory} from '../components/InspectionHistory';
 import {StoreSummaryCard} from '../components/StoreSummaryCard';
+import {StoreSuspensionSection} from '../components/StoreSuspension';
+import {SuspendedBadge} from '../components/ui/Badges';
 import {BackLink} from '../components/ui/BackLink';
 import {Field} from '../components/ui/Field';
 import {LoadFailed, Loading} from '../components/ui/LoadState';
@@ -18,7 +20,8 @@ import type {Inspection, Store} from '../types';
 /**
  * One store. The server checks access: inspectors open any store (story 2),
  * owners only their own (story 3). Inspectors can start an inspection here
- * (story 5), and both see its past inspections (story 14).
+ * (story 5), and both see its past inspections (story 14) and any
+ * suspension (story 29).
  */
 export function StoreDetailPage() {
   const {storeId} = useParams();
@@ -67,40 +70,81 @@ export function StoreDetailPage() {
         </>
       )}
       {store.status === 'done' && (
-        <>
-          <PageHeader
-            eyebrow={recordNumber('S', store.data.id)}
-            title={store.data.name}
-            actions={
-              // The server refuses owners too (AC 5.2).
-              user?.role === 'inspector' && (
-                <Button
-                  loading={busy}
-                  onClick={() => startInspection(store.data.id)}
-                >
-                  Start inspection
-                </Button>
-              )
-            }
-          />
-          {error && (
-            <Alert
-              color="red"
-              variant="light"
-              icon={<IconAlertCircle size={18} />}
-              mb="md"
-            >
-              {error}
-            </Alert>
-          )}
-          <Section title="Store details">
-            <Field label="Name" value={store.data.name} />
-            <Field label="Address" value={store.data.address} />
-          </Section>
-          <StoreSummaryCard storeId={store.data.id} />
-          <InspectionHistory storeId={store.data.id} />
-        </>
+        // Keyed, so a suspension changed here never carries to another store.
+        <StoreDetails
+          key={store.data.id}
+          store={store.data}
+          inspector={user?.role === 'inspector'}
+          busy={busy}
+          error={error}
+          onStartInspection={() => startInspection(store.data.id)}
+        />
       )}
+    </>
+  );
+}
+
+/**
+ * The loaded store. Its suspension is kept here once suspended or lifted on
+ * this page, since the store itself is not loaded again.
+ */
+function StoreDetails({
+  store,
+  inspector,
+  busy,
+  error,
+  onStartInspection,
+}: {
+  store: Store;
+  inspector: boolean;
+  busy: boolean;
+  error: string | null;
+  onStartInspection: () => void;
+}) {
+  const [suspension, setSuspension] = useState(store.suspension ?? null);
+  return (
+    <>
+      <PageHeader
+        eyebrow={recordNumber('S', store.id)}
+        title={store.name}
+        actions={
+          (suspension || inspector) && (
+            <>
+              {suspension && <SuspendedBadge />}
+              {
+                // The server refuses owners too (AC 5.2).
+                inspector && (
+                  <Button loading={busy} onClick={onStartInspection}>
+                    Start inspection
+                  </Button>
+                )
+              }
+            </>
+          )
+        }
+      />
+      {error && (
+        <Alert
+          color="red"
+          variant="light"
+          icon={<IconAlertCircle size={18} />}
+          mb="md"
+        >
+          {error}
+        </Alert>
+      )}
+      <Section title="Store details">
+        <Field label="Name" value={store.name} />
+        <Field label="Address" value={store.address} />
+      </Section>
+      <StoreSuspensionSection
+        storeId={store.id}
+        suspension={suspension}
+        canChange={inspector}
+        onChange={setSuspension}
+      />
+      <StoreSummaryCard storeId={store.id} />
+      <InspectionHistory storeId={store.id} />
     </>
   );
 }
