@@ -124,6 +124,47 @@ describe('LoginPage', () => {
     },
   );
 
+  it('shows no "Session expired" message on a first visit (AC 31.1)', () => {
+    renderWithAuth(<AppRoutes />, {route: '/login'});
+    expect(screen.queryByText(/Session expired/)).not.toBeInTheDocument();
+  });
+
+  it('logs in again after the session expired, at the landing page and without the message (AC 31.1)', async () => {
+    const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+    stubApi({
+      '/api/stores/1': Response.json({error: 'Not logged in'}, {status: 401}),
+      '/api/auth/login': {token: 'abc', expiresAt, user: inspector},
+      '/api/stores': [],
+    });
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores/1'});
+    expect(
+      await screen.findByText('Session expired, please log in again'),
+    ).toBeInTheDocument();
+    submit(inspector.email, 'secret');
+    // Not store 1, the page the last user was on.
+    expect(
+      await screen.findByRole('heading', {name: 'Stores'}),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Session expired/)).not.toBeInTheDocument();
+  });
+
+  it('hides "Session expired" once a login is tried, so only its error shows (AC 31.1)', async () => {
+    stubApi({
+      '/api/stores': Response.json({error: 'Not logged in'}, {status: 401}),
+      '/api/auth/login': Response.json(
+        {error: 'Email or password is incorrect'},
+        {status: 401},
+      ),
+    });
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
+    await screen.findByText('Session expired, please log in again');
+    submit(owner.email, 'wrong');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Email or password is incorrect',
+    );
+    expect(screen.queryByText(/Session expired/)).not.toBeInTheDocument();
+  });
+
   it('sends a logged-in user to their landing page', () => {
     stubApi({'/api/stores': []});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/login'});
