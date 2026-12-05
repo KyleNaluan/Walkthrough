@@ -109,6 +109,8 @@ export interface TicketSummary {
   overdue: boolean;
   store: {id: number; name: string};
   reinspectionId: number | null;
+  /** The date of that re-inspection (YYYY-MM-DD), or null (story 28). */
+  reinspectionScheduledFor: string | null;
 }
 
 /** An inspector's decision on one fix round. Photo paths are never sent. */

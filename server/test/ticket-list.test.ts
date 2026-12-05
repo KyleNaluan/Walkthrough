@@ -32,6 +32,7 @@ function row(
     status,
     store: {id: storeId, name: stores[storeId - 1].name},
     reinspectionId: null,
+    reinspectionScheduledFor: null,
   };
 }
 
@@ -80,6 +81,7 @@ describe('GET /api/tickets (story 8)', () => {
       overdue: false,
       store: {id: 3, name: 'River Market'},
       reinspectionId: null,
+      reinspectionScheduledFor: null,
     });
   });
 
@@ -202,6 +204,7 @@ describe('listTickets query', () => {
         status: 'open',
         store: {id: 2, name: 'Westport Cafe'},
         reinspectionId: null,
+        reinspectionScheduledFor: null,
       },
     ]);
   });
@@ -219,6 +222,25 @@ describe('listTickets query', () => {
     ]);
     const [ticket] = await ticketsDb.listTickets({storeIds: null});
     expect(ticket.reinspectionId).toBe(8);
+  });
+
+  it('gives each ticket the date of its re-inspection waiting for a visit (AC 28.2)', async () => {
+    const calls = fakeQuery([
+      {
+        ...dbRow,
+        status: 'reinspection_scheduled',
+        reinspection: [
+          {reinspection_id: 3, outcome: 'failed', scheduled_for: '2026-11-01'},
+          {reinspection_id: 8, outcome: 'pending', scheduled_for: '2026-12-09'},
+        ],
+      },
+    ]);
+    const [ticket] = await ticketsDb.listTickets({storeIds: null});
+    expect(ticket.reinspectionScheduledFor).toBe('2026-12-09');
+    const [, columns] = calls.find(([name]) => name === 'select')!;
+    expect(columns).toContain(
+      'reinspection(reinspection_id, outcome, scheduled_for)',
+    );
   });
 
   it("limits an owner's list to their stores and filters by status (AC 8.2, 8.4)", async () => {
