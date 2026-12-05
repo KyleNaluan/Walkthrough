@@ -219,3 +219,26 @@ export interface TicketDetail {
   /** The last edit of the finding, or null if never edited (story 30). */
   edit: FindingEdit | null;
 }
+
+// Story 27: in-app notifications (009).
+export type NotificationKind =
+  | 'new_finding'
+  | 'fix_submitted'
+  | 'fix_approved'
+  | 'changes_requested'
+  | 'reinspection_scheduled'
+  | 'reinspection_passed'
+  | 'reinspection_failed'
+  | 'deadline_soon';
+
+/** One notification about a ticket; `deadline` only for deadline_soon. */
+export interface Notification {
+  id: number;
+  kind: NotificationKind;
+  ticketId: number;
+  ticketDescription: string;
+  storeName: string;
+  deadline: string | null;
+  createdAt: string;
+  readAt: string | null;
+}

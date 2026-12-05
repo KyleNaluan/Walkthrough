@@ -89,8 +89,13 @@ describe('store search (story 19)', () => {
     search('River');
     expect(screen.getByText('No stores match')).toBeInTheDocument();
     expect(screen.queryByText('River Market')).not.toBeInTheDocument();
-    // Searching asks the server for nothing new.
-    expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/stores']);
+    // Searching asks the server for nothing new. (The header's bell asks for
+    // its unread count on every page, story 27.)
+    expect(
+      fetch.mock.calls
+        .map(([path]) => path)
+        .filter((path) => path !== '/api/notifications/unread-count'),
+    ).toEqual(['/api/stores']);
   });
 
   it('keeps the search when coming back to the list', async () => {

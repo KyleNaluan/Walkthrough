@@ -2,6 +2,7 @@ import express from 'express';
 import {errorHandler} from './lib/errors.js';
 import {authRouter} from './routes/auth.js';
 import {inspectionsRouter} from './routes/inspections.js';
+import {notificationsRouter} from './routes/notifications.js';
 import {storesRouter} from './routes/stores.js';
 import {ticketsRouter} from './routes/tickets.js';
 import {usersRouter} from './routes/users.js';
@@ -26,6 +27,7 @@ app.use(
   inspectionsRouter,
   ticketsRouter,
   usersRouter,
+  notificationsRouter,
 );
 
 app.use('/api', (_req, res) => {
