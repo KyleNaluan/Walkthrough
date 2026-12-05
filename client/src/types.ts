@@ -128,6 +128,19 @@ export interface TicketSummary {
   overdue: boolean;
   store: {id: number; name: string};
   reinspectionId: number | null;
+  /** The date of that re-inspection (YYYY-MM-DD), or null (story 28). */
+  reinspectionScheduledFor?: string | null;
+}
+
+/** One of the dashboard's counts, as named in /tickets?show= (story 28). */
+export type DashboardCount =
+  'waiting-for-review' | 'overdue' | 'reinspection-due';
+
+/** GET /api/dashboard (story 28). */
+export interface DashboardCounts {
+  waitingForReview: number;
+  overdue: number;
+  reinspectionsDue: number;
 }
 
 export type ReviewDecision =

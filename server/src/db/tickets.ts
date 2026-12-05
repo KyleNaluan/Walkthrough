@@ -91,6 +91,7 @@ interface TicketListRow {
   reinspection: {
     reinspection_id: number;
     outcome: 'pending' | 'passed' | 'failed';
+    scheduled_for: string;
   }[];
 }
 
@@ -111,7 +112,7 @@ export async function listTickets({
     .select(
       `ticket_id, description, severity, deadline, status,
        inspection!inner(store_id, store!inner(store_id, name)),
-       reinspection(reinspection_id, outcome)`,
+       reinspection(reinspection_id, outcome, scheduled_for)`,
     );
   if (storeIds) query = query.in('inspection.store_id', storeIds);
   if (status) query = query.eq('status', status);
@@ -120,20 +121,22 @@ export async function listTickets({
     .order('ticket_id')
     .overrideTypes<TicketListRow[], {merge: false}>();
   if (error) throw error;
-  return data.map((row) => ({
-    id: row.ticket_id,
-    description: row.description,
-    severity: row.severity,
-    deadline: row.deadline,
-    status: row.status,
-    store: {
-      id: row.inspection.store.store_id,
-      name: row.inspection.store.name,
-    },
-    reinspectionId:
-      row.reinspection.find((r) => r.outcome === 'pending')?.reinspection_id ??
-      null,
-  }));
+  return data.map((row) => {
+    const pending = row.reinspection.find((r) => r.outcome === 'pending');
+    return {
+      id: row.ticket_id,
+      description: row.description,
+      severity: row.severity,
+      deadline: row.deadline,
+      status: row.status,
+      store: {
+        id: row.inspection.store.store_id,
+        name: row.inspection.store.name,
+      },
+      reinspectionId: pending?.reinspection_id ?? null,
+      reinspectionScheduledFor: pending?.scheduled_for ?? null,
+    };
+  });
 }
 
 // Story 9: a ticket's page and submitting a fix -------------------------------

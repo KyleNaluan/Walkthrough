@@ -1,6 +1,7 @@
 import express from 'express';
 import {errorHandler} from './lib/errors.js';
 import {authRouter} from './routes/auth.js';
+import {dashboardRouter} from './routes/dashboard.js';
 import {inspectionsRouter} from './routes/inspections.js';
 import {storesRouter} from './routes/stores.js';
 import {ticketsRouter} from './routes/tickets.js';
@@ -22,6 +23,7 @@ app.get('/api/health', (_req, res) => {
 app.use(
   '/api',
   authRouter,
+  dashboardRouter,
   storesRouter,
   inspectionsRouter,
   ticketsRouter,
