@@ -8,6 +8,7 @@ import {
   assertTicketAccess,
   storeIdsVisibleTo,
 } from '../lib/access.js';
+import {countsToward, DASHBOARD_COUNTS} from '../lib/dashboard.js';
 import {HttpError} from '../lib/errors.js';
 import {
   deletePhoto,
@@ -45,16 +46,22 @@ const TICKET_STATUSES = [
 
 const listQuery = z.object({
   status: z.enum(TICKET_STATUSES, 'Unknown status').optional(),
+  // One of the dashboard's counts (story 28).
+  show: z.enum(DASHBOARD_COUNTS, 'Unknown filter').optional(),
 });
 
 /**
  * Every ticket for an inspector, only their stores' for an owner (AC 8.1,
- * 8.2), earliest deadline first (AC 8.3), optionally one status (AC 8.4).
+ * 8.2), earliest deadline first (AC 8.3), optionally one status (AC 8.4)
+ * and one of the dashboard's counts (AC 28.3).
  */
 ticketsRouter.get('/tickets', requireUser, async (req, res) => {
-  const {status} = listQuery.parse(req.query);
+  const {status, show} = listQuery.parse(req.query);
   const storeIds = await storeIdsVisibleTo(req.user!);
-  const rows = await tickets.listTickets({storeIds, status});
+  const all = await tickets.listTickets({storeIds, status});
+  // The same rule as the dashboard count, so the list matches it (AC 28.3).
+  const date = today();
+  const rows = show ? all.filter((row) => countsToward(show, row, date)) : all;
   res.json(
     rows.map((row) => ({
       ...row,

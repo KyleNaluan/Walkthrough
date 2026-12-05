@@ -28,6 +28,7 @@ function row(
     status,
     store,
     reinspectionId: null,
+    reinspectionScheduledFor: null,
   };
 }
 

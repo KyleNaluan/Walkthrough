@@ -1,4 +1,4 @@
-import {screen} from '@testing-library/react';
+import {screen, within} from '@testing-library/react';
 import {beforeEach, describe, expect, it} from 'vitest';
 import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
@@ -17,6 +17,29 @@ describe('Layout', () => {
     expect(screen.getByText('Store owner')).toBeInTheDocument();
     expect(screen.getByRole('link', {name: 'Stores'})).toBeInTheDocument();
     expect(screen.getByRole('link', {name: 'Tickets'})).toBeInTheDocument();
+  });
+});
+
+describe('Dashboard in the nav (story 28)', () => {
+  beforeEach(() => {
+    stubApi({'/api/stores': []});
+  });
+
+  it('puts Dashboard first in the nav for an inspector', () => {
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores'});
+    const nav = screen.getByRole('navigation');
+    const links = within(nav)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    expect(links[0]).toBe('Dashboard');
+    expect(links.slice(1, 3)).toEqual(['Stores', 'Tickets']);
+  });
+
+  it('hides Dashboard from a store owner (AC 28.5)', () => {
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
+    expect(
+      screen.queryByRole('link', {name: 'Dashboard'}),
+    ).not.toBeInTheDocument();
   });
 });
 
