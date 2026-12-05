@@ -4,6 +4,7 @@ import {ProtectedRoute} from './auth/ProtectedRoute';
 import {landingPathFor, useAuth} from './auth/useAuth';
 import {Layout} from './components/Layout';
 import {Loading} from './components/ui/LoadState';
+import {DashboardPage} from './pages/DashboardPage';
 import {LoginPage} from './pages/LoginPage';
 import {NewOwnerPage} from './pages/NewOwnerPage';
 import {NewStorePage} from './pages/NewStorePage';
@@ -38,6 +39,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route index element={<Home />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/stores" element={<StoresPage />} />
           <Route path="/stores/new" element={<NewStorePage />} />
           <Route path="/stores/:storeId" element={<StoreDetailPage />} />

@@ -1,10 +1,11 @@
-import {Group, NativeSelect, Paper, Stack, Text} from '@mantine/core';
-import {IconFilter} from '@tabler/icons-react';
+import {Button, Group, NativeSelect, Paper, Stack, Text} from '@mantine/core';
+import {IconFilter, IconLayoutDashboard} from '@tabler/icons-react';
 import {useSearchParams} from 'react-router';
 import {useAuth} from '../auth/useAuth';
 import {TicketRow} from '../components/tickets/TicketRow';
 import {LoadFailed, Loading} from '../components/ui/LoadState';
 import {PageHeader} from '../components/ui/PageHeader';
+import {dashboardCountFor} from '../lib/dashboard';
 import {useApi} from '../lib/useApi';
 import {TICKET_STATUS} from '../status';
 import type {TicketStatus, TicketSummary} from '../types';
@@ -26,18 +27,28 @@ function statusFrom(params: URLSearchParams): TicketStatus | null {
  * The ticket list (story 8). The server sends an inspector every ticket and
  * an owner only their stores' (AC 8.1, 8.2), earliest deadline first
  * (AC 8.3). The status filter is kept in the URL, so Back returns to it.
+ * A dashboard count opens it with ?show=, listing only the tickets in that
+ * count (AC 28.3).
  */
 export function TicketsPage() {
   const {user} = useAuth();
   const [params, setParams] = useSearchParams();
   const status = statusFrom(params);
+  const show = dashboardCountFor(params.get('show'));
+  const query = new URLSearchParams();
+  if (status) query.set('status', status);
+  if (show) query.set('show', show.key);
   const tickets = useApi<TicketSummary[]>(
-    status ? `/api/tickets?status=${status}` : '/api/tickets',
+    query.toString() ? `/api/tickets?${query}` : '/api/tickets',
   );
   const inspector = user?.role === 'inspector';
 
-  function changeStatus(value: string) {
-    setParams(value !== ALL ? {status: value} : {}, {replace: true});
+  /** Sets or removes one filter, keeping the other. */
+  function setFilter(name: 'status' | 'show', value: string | null) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setParams(next, {replace: true});
   }
 
   return (
@@ -51,11 +62,44 @@ export function TicketsPage() {
         label="Status"
         data={STATUS_OPTIONS}
         value={status ?? ALL}
-        onChange={(event) => changeStatus(event.currentTarget.value)}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          setFilter('status', value !== ALL ? value : null);
+        }}
         leftSection={<IconFilter size={16} />}
         maw={320}
         mb="md"
       />
+      {show && (
+        <Group
+          justify="space-between"
+          wrap="wrap"
+          gap="xs"
+          mb="md"
+          px="md"
+          py={6}
+          bg="navy.0"
+          style={{borderRadius: 'var(--mantine-radius-sm)'}}
+        >
+          <Group gap={6} wrap="nowrap">
+            <IconLayoutDashboard
+              size={16}
+              color="var(--mantine-color-navy-8)"
+            />
+            <Text fz="sm" fw={600} c="navy.9">
+              Showing: {show.label}
+            </Text>
+          </Group>
+          <Button
+            variant="subtle"
+            size="sm"
+            h={42}
+            onClick={() => setFilter('show', null)}
+          >
+            Show all tickets
+          </Button>
+        </Group>
+      )}
       {tickets.status === 'loading' && <Loading />}
       {tickets.status === 'error' && (
         <LoadFailed message={tickets.error.message} />
@@ -67,11 +111,13 @@ export function TicketsPage() {
               No tickets
             </Text>
             <Text ta="center" c="dimmed" fz="sm">
-              {status
-                ? `No tickets are ${TICKET_STATUS[status].label.toLowerCase()}.`
-                : inspector
-                  ? 'No findings have been recorded yet.'
-                  : 'Your stores have no tickets.'}
+              {show
+                ? `No ${show.label.toLowerCase()} right now.`
+                : status
+                  ? `No tickets are ${TICKET_STATUS[status].label.toLowerCase()}.`
+                  : inspector
+                    ? 'No findings have been recorded yet.'
+                    : 'Your stores have no tickets.'}
             </Text>
           </Paper>
         ) : (

@@ -1,6 +1,7 @@
 import {AppShell, Box, Button, Group, Stack, Text} from '@mantine/core';
 import {
   IconBuildingStore,
+  IconLayoutDashboard,
   IconLogout,
   IconTicket,
   IconUserPlus,
@@ -82,6 +83,13 @@ export function Layout() {
           bg="white"
           style={{borderBottom: '1px solid var(--mantine-color-gray-3)'}}
         >
+          {user?.role === 'inspector' && (
+            <NavTab
+              to="/dashboard"
+              label="Dashboard"
+              icon={IconLayoutDashboard}
+            />
+          )}
           <NavTab to="/stores" label="Stores" icon={IconBuildingStore} />
           <NavTab to="/tickets" label="Tickets" icon={IconTicket} />
           {user?.role === 'inspector' && (
