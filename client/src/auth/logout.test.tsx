@@ -5,7 +5,8 @@ import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
 import {stubApi} from '../test/stubApi';
 import {owner, stores} from '../test/users';
-import {readSession} from './session';
+import {apiGet} from '../api';
+import {readLastActive, readSession} from './session';
 
 /** The browser's Back button. */
 function BackButton() {
@@ -27,6 +28,30 @@ describe('logging out', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Log out'}));
     expect(screen.getByRole('heading', {name: 'Log in'})).toBeInTheDocument();
     expect(readSession()).toBeNull();
+  });
+
+  it('does not show "Session expired" after logging out (AC 31.1)', async () => {
+    stubApi(ownerApi);
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
+    await screen.findByText('2 stores');
+    fireEvent.click(screen.getByRole('button', {name: 'Log out'}));
+    expect(screen.getByRole('heading', {name: 'Log in'})).toBeInTheDocument();
+    expect(screen.queryByText(/Session expired/)).not.toBeInTheDocument();
+    expect(readLastActive()).toBeNull();
+  });
+
+  it('does not show "Session expired" when a request is refused after logging out (AC 31.1)', async () => {
+    stubApi({
+      ...ownerApi,
+      '/api/stores/1': Response.json({error: 'Not logged in'}, {status: 401}),
+    });
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
+    await screen.findByText('2 stores');
+    fireEvent.click(screen.getByRole('button', {name: 'Log out'}));
+    // A request still in flight when the user logged out comes back refused.
+    await apiGet('/api/stores/1').catch(() => {});
+    expect(screen.getByRole('heading', {name: 'Log in'})).toBeInTheDocument();
+    expect(screen.queryByText(/Session expired/)).not.toBeInTheDocument();
   });
 
   it('asks the server to revoke the token (AC 4.1)', async () => {
