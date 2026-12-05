@@ -21,6 +21,21 @@ export interface Store {
   name: string;
   address: string;
   ownerId: string;
+  /**
+   * The active suspension, or null (story 29). The store list and store page
+   * send it; a newly added store has none.
+   */
+  suspension?: StoreSuspension | null;
+}
+
+/** A store suspension (story 29). It is active while liftedAt is null. */
+export interface StoreSuspension {
+  id: number;
+  storeId: number;
+  reason: string;
+  /** ISO timestamps. */
+  suspendedAt: string;
+  liftedAt: string | null;
 }
 
 export interface Inspection {

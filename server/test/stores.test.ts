@@ -2,12 +2,17 @@ import request from 'supertest';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {app} from '../src/app.js';
 import * as storesDb from '../src/db/stores.js';
+import * as suspensionsDb from '../src/db/suspensions.js';
 import type {Store} from '../src/db/types.js';
 import {HttpError} from '../src/lib/errors.js';
 import {asUser} from './helpers/auth.js';
 import {stores, users} from './helpers/users.js';
 
 vi.mock('../src/db/stores.js');
+vi.mock('../src/db/suspensions.js');
+
+/** A store as the API sends it when it is not suspended (story 29). */
+const unsuspended = (store: Store) => ({...store, suspension: null});
 
 beforeEach(() => {
   vi.mocked(storesDb.listStores).mockResolvedValue(stores);
@@ -18,6 +23,7 @@ beforeEach(() => {
     async (id) => stores.find((store) => store.id === id) ?? null,
   );
   vi.mocked(storesDb.storeExists).mockResolvedValue(false);
+  vi.mocked(suspensionsDb.listActiveSuspensions).mockResolvedValue([]);
   vi.mocked(storesDb.createStore).mockImplementation(async (store) => ({
     id: 4,
     ...store,
@@ -28,7 +34,7 @@ describe('GET /api/stores', () => {
   it('lists every store with its name and address for an inspector (AC 2.1)', async () => {
     const res = await request(app).get('/api/stores').set(asUser('inspector'));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual(stores);
+    expect(res.body).toEqual(stores.map(unsuspended));
     expect(res.body[0]).toMatchObject({
       name: 'Main St Diner',
       address: '1 Main St',
@@ -61,7 +67,7 @@ describe('GET /api/stores/:storeId', () => {
       .get('/api/stores/3')
       .set(asUser('inspector2'));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual(stores[2]);
+    expect(res.body).toEqual(unsuspended(stores[2]));
   });
 
   it('sends 404 for a store that does not exist', async () => {
@@ -85,7 +91,7 @@ describe('store owners (story 3)', () => {
   it('shows an owner their own store (AC 3.1)', async () => {
     const res = await request(app).get('/api/stores/1').set(asUser('ownerA'));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual(stores[0]);
+    expect(res.body).toEqual(unsuspended(stores[0]));
   });
 
   it("refuses another owner's store and returns none of its data (AC 3.3)", async () => {
@@ -97,7 +103,7 @@ describe('store owners (story 3)', () => {
   it("leaves another owner's stores out of an owner's list", async () => {
     const res = await request(app).get('/api/stores').set(asUser('ownerA'));
     expect(res.status).toBe(200);
-    expect(res.body).toEqual([stores[0], stores[1]]);
+    expect(res.body).toEqual([stores[0], stores[1]].map(unsuspended));
   });
 
   it.each(['/api/stores', '/api/stores/1'])(
@@ -162,9 +168,10 @@ describe('POST /api/stores (story 23)', () => {
     const all = await request(app).get('/api/stores').set(asUser('inspector'));
     const ownerB = await request(app).get('/api/stores').set(asUser('ownerB'));
     const ownerA = await request(app).get('/api/stores').set(asUser('ownerA'));
-    expect(all.body).toContainEqual({id: 4, ...validStore});
-    expect(ownerB.body).toContainEqual({id: 4, ...validStore});
-    expect(ownerA.body).not.toContainEqual({id: 4, ...validStore});
+    const listed = unsuspended({id: 4, ...validStore});
+    expect(all.body).toContainEqual(listed);
+    expect(ownerB.body).toContainEqual(listed);
+    expect(ownerA.body).not.toContainEqual(listed);
   });
 
   it('refuses a store with the same name and address, ignoring case, and saves nothing (AC 23.2)', async () => {
