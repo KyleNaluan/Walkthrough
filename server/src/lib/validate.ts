@@ -57,7 +57,14 @@ export function notInPast(field: string) {
     .refine((date) => date >= today(), `${field} cannot be in the past`);
 }
 
-/** True when the deadline has passed and the ticket isn't resolved. */
-export function isOverdue(deadline: string, status: TicketStatus): boolean {
-  return deadline < today() && status !== 'resolved';
+/**
+ * True when the deadline has passed and the ticket isn't resolved. `on` is
+ * the YYYY-MM-DD date to judge by, today by default.
+ */
+export function isOverdue(
+  deadline: string,
+  status: TicketStatus,
+  on: string = today(),
+): boolean {
+  return deadline < on && status !== 'resolved';
 }

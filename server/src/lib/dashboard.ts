@@ -50,7 +50,7 @@ export function countsToward(
     case 'waiting-for-review':
       return ticket.status === 'pending_review';
     case 'overdue':
-      return isOverdue(ticket.deadline, ticket.status);
+      return isOverdue(ticket.deadline, ticket.status, today);
     case 'reinspection-due':
       return (
         ticket.status === 'reinspection_scheduled' &&
