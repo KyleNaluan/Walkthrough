@@ -151,6 +151,12 @@ export interface Reinspection {
 // closed: the ticket was resolved before an inspector decided.
 export type ExtensionStatus = 'pending' | 'approved' | 'denied' | 'closed';
 
+/** Who acknowledged a finding for the store, and when (story 26). */
+export interface Acknowledgement {
+  acknowledgedAt: string;
+  ownerName: string;
+}
+
 /** An inspector's decision on an extension request (story 18). */
 export interface ExtensionDecision {
   comment: string | null;
@@ -191,4 +197,6 @@ export interface TicketDetail {
   fixes: FixSubmission[];
   reinspections: Reinspection[];
   extensionRequests: ExtensionRequest[];
+  /** The owner's acknowledgement of the finding, or null (story 26). */
+  acknowledgement: Acknowledgement | null;
 }

@@ -30,7 +30,8 @@ import {
 import {requireRole, requireUser} from '../middleware/auth.js';
 
 // Stories 8-12 (ticket list, submit a fix, approve, request changes,
-// re-inspection), 17 and 18 (request and decide a deadline extension).
+// re-inspection), 17 and 18 (request and decide a deadline extension) and 26
+// (acknowledge a finding).
 export const ticketsRouter = Router();
 
 // Story 8: the ticket list ----------------------------------------------------
@@ -349,6 +350,33 @@ ticketsRouter.post(
       decision,
       comment || null,
     );
+    res.json(await reloadTicket(ticketId));
+  },
+);
+
+// Story 26: owner acknowledges a finding --------------------------------------
+
+const ALREADY_ACKNOWLEDGED = 'Already acknowledged';
+
+/**
+ * The store's owner says they have seen the finding (AC 26.1). Inspectors and
+ * other stores' owners get "Access denied" (AC 26.3).
+ */
+ticketsRouter.post(
+  '/tickets/:ticketId/acknowledge',
+  requireUser,
+  requireRole('store_owner'),
+  async (req, res) => {
+    const {ticketId} = parseParams(ticketParams, req);
+    const ticket = await loadTicket(req.user!, ticketId);
+    if (ticket.status === 'resolved') {
+      throw new HttpError(409, ALREADY_RESOLVED);
+    }
+    if (ticket.acknowledgement) {
+      throw new HttpError(409, ALREADY_ACKNOWLEDGED); // AC 26.2
+    }
+    // acknowledge_ticket checks again under a lock, in case two arrive at once.
+    await tickets.acknowledgeTicket(ticketId, req.user!.id);
     res.json(await reloadTicket(ticketId));
   },
 );
