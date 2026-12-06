@@ -34,3 +34,7 @@ out/
 target/
 coverage/
 .vercel/
+
+# Playwright
+test-results/
+playwright-report/

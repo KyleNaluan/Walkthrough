@@ -5,7 +5,10 @@ import type {Page, Route} from '@playwright/test';
  * client in a browser with the API answered here, so no database is needed.
  */
 
-type Answer = unknown | ((route: Route) => unknown);
+// Not `unknown | ...`: that collapses to unknown, and the callbacks would
+// lose their Route parameter type.
+type Answer =
+  ((route: Route) => unknown) | object | string | number | boolean | null;
 
 /**
  * Answers /api/... requests from `routes`: a key like 'POST /api/x' answers
