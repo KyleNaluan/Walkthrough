@@ -1,27 +1,27 @@
-import {Alert, Button} from '@mantine/core';
-import {IconAlertCircle} from '@tabler/icons-react';
+import {Skeleton} from '@mantine/core';
 import {useEffect, useRef, useState} from 'react';
 import {useNavigate, useParams} from 'react-router';
 import {ApiError, apiPost} from '../api';
 import {useAuth} from '../auth/useAuth';
 import {InspectionHistory} from '../components/InspectionHistory';
-import {StoreSummaryCard} from '../components/StoreSummaryCard';
-import {StoreSuspensionSection} from '../components/StoreSuspension';
-import {SuspendedBadge} from '../components/ui/Badges';
-import {BackLink} from '../components/ui/BackLink';
-import {Field} from '../components/ui/Field';
-import {LoadFailed, Loading} from '../components/ui/LoadState';
-import {PageHeader} from '../components/ui/PageHeader';
-import {Section} from '../components/ui/Section';
+import {StoreFindings} from '../components/StoreFindings';
+import {StoreHeader} from '../components/StoreHeader';
+import {PastSuspensions, SuspensionPanel} from '../components/StoreSuspension';
+import {Crumbs} from '../components/ui/Crumbs';
+import {Dl} from '../components/ui/Dl';
+import {Notice} from '../components/ui/Notice';
+import {PageTitle} from '../components/ui/PageTitle';
+import {Panel} from '../components/ui/Panel';
 import {useApi} from '../lib/useApi';
 import {recordNumber} from '../status';
-import type {Inspection, Store} from '../types';
+import type {Inspection, Store, User} from '../types';
+import classes from './StoreDetailPage.module.css';
 
 /**
  * One store. The server checks access: inspectors open any store (story 2),
  * owners only their own (story 3). Inspectors can start an inspection here
- * (story 5), and both see its past inspections (story 14) and any
- * suspension (story 29).
+ * (story 5), and both see its open findings, its past inspections (story
+ * 14) and any suspension (story 29).
  */
 export function StoreDetailPage() {
   const {storeId} = useParams();
@@ -60,27 +60,44 @@ export function StoreDetailPage() {
   }
 
   return (
-    <>
-      <BackLink to="/stores" label="Back to stores" />
-      {store.status === 'loading' && <Loading />}
+    <div data-width="wide">
+      <Crumbs
+        items={[
+          {label: 'Stores', to: '/stores'},
+          {label: store.status === 'done' ? store.data.name : 'Store'},
+        ]}
+      />
+      {store.status === 'loading' && (
+        <Panel>
+          <div role="status" aria-label="Loading" className={classes.loading}>
+            <Skeleton width={56} height={56} />
+            <div className={classes.loadingText}>
+              <Skeleton height={20} width="50%" />
+              <Skeleton height={12} width="70%" />
+            </div>
+          </div>
+        </Panel>
+      )}
       {store.status === 'error' && (
         <>
-          <PageHeader title="Store" />
-          <LoadFailed message={store.error.message} />
+          <PageTitle title="Store" />
+          <Notice tone="bad" title="The store could not be loaded">
+            {store.error.message}
+          </Notice>
         </>
       )}
-      {store.status === 'done' && (
+      {store.status === 'done' && user && (
         // Keyed, so a suspension changed here never carries to another store.
         <StoreDetails
           key={store.data.id}
           store={store.data}
-          inspector={user?.role === 'inspector'}
+          user={user}
           busy={busy}
           error={error}
           onStartInspection={() => startInspection(store.data.id)}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -90,61 +107,116 @@ export function StoreDetailPage() {
  */
 function StoreDetails({
   store,
-  inspector,
+  user,
   busy,
   error,
   onStartInspection,
 }: {
   store: Store;
-  inspector: boolean;
+  user: User;
   busy: boolean;
   error: string | null;
   onStartInspection: () => void;
 }) {
+  const inspector = user.role === 'inspector';
   const [suspension, setSuspension] = useState(store.suspension ?? null);
+  // Bumped after a lift, so Past suspensions loads again and shows it.
+  const [lifts, setLifts] = useState(0);
+  const suspensionPanel = (
+    <SuspensionPanel
+      storeId={store.id}
+      suspension={suspension}
+      canChange={inspector}
+      onSuspended={setSuspension}
+      onLifted={() => {
+        setSuspension(null);
+        setLifts((n) => n + 1);
+      }}
+    />
+  );
   return (
     <>
-      <PageHeader
-        eyebrow={recordNumber('S', store.id)}
-        title={store.name}
-        actions={
-          (suspension || inspector) && (
-            <>
-              {suspension && <SuspendedBadge />}
-              {
-                // The server refuses owners too (AC 5.2).
-                inspector && (
-                  <Button loading={busy} onClick={onStartInspection}>
-                    Start inspection
-                  </Button>
-                )
-              }
-            </>
-          )
-        }
-      />
       {error && (
-        <Alert
-          color="red"
-          variant="light"
-          icon={<IconAlertCircle size={18} />}
-          mb="md"
-        >
+        <Notice tone="bad" title="The inspection could not be started">
           {error}
-        </Alert>
+        </Notice>
       )}
-      <Section title="Store details">
-        <Field label="Name" value={store.name} />
-        <Field label="Address" value={store.address} />
-      </Section>
-      <StoreSuspensionSection
-        storeId={store.id}
-        suspension={suspension}
-        canChange={inspector}
-        onChange={setSuspension}
+      <StoreHeader
+        store={store}
+        suspended={suspension !== null}
+        inspector={inspector}
+        busy={busy}
+        onStartInspection={onStartInspection}
       />
-      <StoreSummaryCard storeId={store.id} />
-      <InspectionHistory storeId={store.id} />
+      {
+        // An active suspension goes above everything else.
+        suspension && suspensionPanel
+      }
+      <div className={classes.grid}>
+        <div>
+          <StoreFindings storeId={store.id} />
+          <InspectionHistory storeId={store.id} />
+        </div>
+        <div>
+          {inspector ? (
+            <InspectorStoreDetails store={store} />
+          ) : (
+            <StoreDetailsPanel
+              store={store}
+              owner={
+                store.ownerId === user.id
+                  ? `${user.firstName} ${user.lastName}`
+                  : null
+              }
+            />
+          )}
+          {!suspension && suspensionPanel}
+          <PastSuspensions key={lifts} storeId={store.id} />
+        </div>
+      </div>
     </>
+  );
+}
+
+/**
+ * Only inspectors can list the owners, so the owner's name is looked up
+ * here; the row is left out if the list cannot be loaded.
+ */
+function InspectorStoreDetails({store}: {store: Store}) {
+  const owners = useApi<User[]>('/api/users/store-owners');
+  const owner =
+    owners.status === 'done'
+      ? owners.data.find((o) => o.id === store.ownerId)
+      : undefined;
+  return (
+    <StoreDetailsPanel
+      store={store}
+      owner={owner ? `${owner.firstName} ${owner.lastName}` : null}
+    />
+  );
+}
+
+/** The store's owner and record number; the address is in the header. */
+function StoreDetailsPanel({
+  store,
+  owner,
+}: {
+  store: Store;
+  owner: string | null;
+}) {
+  return (
+    <Panel title="Store details">
+      <Dl
+        rows={[
+          ...(owner ? [['Owner', owner] as [string, string]] : []),
+          [
+            'Store number',
+            <span key="number" className={classes.mono}>
+              {recordNumber('S', store.id)}
+            </span>,
+          ],
+        ]}
+      />
+    </Panel>
   );
 }

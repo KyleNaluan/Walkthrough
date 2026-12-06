@@ -1,0 +1,74 @@
+.warning {
+  margin: 0;
+  padding: 12px var(--mantine-spacing-md) 0;
+  color: var(--wt-color-red);
+  font-size: var(--wt-font-size-small);
+  font-weight: 650;
+}
+
+.foot,
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+
+.foot {
+  border-top: 1px solid rgba(196, 40, 28, 0.15);
+}
+
+/* Full width on phones, its own width beside the wide page's columns. */
+@media (min-width: 48em) {
+  .foot {
+    align-items: flex-start;
+  }
+}
+
+.dim {
+  margin: 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.error {
+  margin: 0;
+  color: var(--wt-color-red);
+  font-size: var(--wt-font-size-small);
+}
+
+.missing {
+  margin: 0 0 12px;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.past {
+  padding: 11px var(--mantine-spacing-md);
+}
+
+.past + .past {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.reason {
+  margin: 0;
+  font-size: var(--wt-font-size-small);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.dates {
+  margin: 2px 0 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+  font-variant-numeric: tabular-nums;
+  /* Breaks at the dot rather than inside a date. */
+  text-wrap: balance;
+}

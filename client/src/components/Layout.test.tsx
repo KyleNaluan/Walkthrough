@@ -138,10 +138,10 @@ describe('navigation on every page (story 21)', () => {
     async (route) => {
       stubApi({});
       renderWithAuth(<AppRoutes />, {user: inspector, route});
-      expect(
-        await screen.findByRole('link', {name: 'Stores'}),
-      ).toBeInTheDocument();
-      expect(screen.getByRole('link', {name: 'Tickets'})).toBeInTheDocument();
+      // The main nav's, not the store page's breadcrumb.
+      const nav = await screen.findByRole('navigation', {name: 'Main'});
+      expect(within(nav).getByRole('link', {name: 'Stores'})).toBeVisible();
+      expect(within(nav).getByRole('link', {name: 'Tickets'})).toBeVisible();
       expect(screen.getByRole('button', {name: 'Log out'})).toBeInTheDocument();
     },
   );
@@ -151,10 +151,10 @@ describe('navigation on every page (story 21)', () => {
     async (route) => {
       stubApi({});
       renderWithAuth(<AppRoutes />, {user: owner, route});
-      expect(
-        await screen.findByRole('link', {name: 'Stores'}),
-      ).toBeInTheDocument();
-      expect(screen.getByRole('link', {name: 'Tickets'})).toBeInTheDocument();
+      // The main nav's, not the store page's breadcrumb.
+      const nav = await screen.findByRole('navigation', {name: 'Main'});
+      expect(within(nav).getByRole('link', {name: 'Stores'})).toBeVisible();
+      expect(within(nav).getByRole('link', {name: 'Tickets'})).toBeVisible();
       expect(screen.getByRole('button', {name: 'Log out'})).toBeInTheDocument();
     },
   );
@@ -165,10 +165,10 @@ describe('navigation on every page (story 21)', () => {
       atDesktopWidth();
       stubApi({});
       renderWithAuth(<AppRoutes />, {user: owner, route});
-      expect(
-        await screen.findByRole('link', {name: 'Stores'}),
-      ).toBeInTheDocument();
-      expect(screen.getByRole('link', {name: 'Tickets'})).toBeInTheDocument();
+      // The main nav's, not the store page's breadcrumb.
+      const nav = await screen.findByRole('navigation', {name: 'Main'});
+      expect(within(nav).getByRole('link', {name: 'Stores'})).toBeVisible();
+      expect(within(nav).getByRole('link', {name: 'Tickets'})).toBeVisible();
       expect(screen.getByRole('button', {name: 'Log out'})).toBeInTheDocument();
     },
   );

@@ -75,12 +75,11 @@ describe('InspectionHistory', () => {
     renderWithAuth(<AppRoutes />, {user: owner, route: '/stores/1'});
     const list = await screen.findByRole('list', {name: 'Inspections'});
     const rows = within(list).getAllByRole('link');
-    expect(rows[0]).not.toHaveTextContent('Grade');
-    expect(rows[0]).not.toHaveTextContent('Not graded');
+    expect(within(rows[0]).queryByRole('img')).not.toBeInTheDocument();
     expect(rows[0]).not.toHaveTextContent('items passed');
-    expect(rows[1]).toHaveTextContent('Grade A');
+    expect(within(rows[1]).getByRole('img', {name: 'Grade A'})).toBeVisible();
     expect(rows[1]).toHaveTextContent('9 of 10 items passed');
-    expect(rows[2]).toHaveTextContent('Grade C');
+    expect(within(rows[2]).getByRole('img', {name: 'Grade C'})).toBeVisible();
     expect(rows[2]).toHaveTextContent('7 of 10 items passed');
   });
 
@@ -107,7 +106,9 @@ describe('InspectionHistory', () => {
         openTickets: 0,
         overdueTickets: 0,
         lastInspection: null,
+        lastCompleted: null,
       },
+      '/api/tickets': [],
       '/api/stores/1/inspections': Response.json(
         {error: 'Internal server error'},
         {status: 500},

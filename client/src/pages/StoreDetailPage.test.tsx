@@ -1,10 +1,18 @@
-import {act, fireEvent, screen} from '@testing-library/react';
+import {act, fireEvent, screen, within} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
 import {readSession} from '../auth/session';
 import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
 import {stubApi} from '../test/stubApi';
 import {inspection, inspector, owner, stores} from '../test/users';
+
+/** The breadcrumb's link back to the store list, not the tab bar's. */
+function storesCrumb() {
+  return within(screen.getByRole('navigation', {name: 'Breadcrumb'})).getByRole(
+    'link',
+    {name: 'Stores'},
+  );
+}
 
 describe('StoreDetailPage', () => {
   it("shows an owner their own store's details (AC 3.1)", async () => {
@@ -64,7 +72,7 @@ describe('StoreDetailPage', () => {
     stubApi({'/api/stores': stores, '/api/stores/1': stores[0]});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/1'});
     await screen.findByRole('heading', {name: 'Main St Diner'});
-    fireEvent.click(screen.getByRole('link', {name: 'Back to stores'}));
+    fireEvent.click(storesCrumb());
     expect(await screen.findByText('3 stores')).toBeInTheDocument();
   });
 
@@ -123,7 +131,7 @@ describe('StoreDetailPage', () => {
       () => new Promise<Response>((resolve) => (respond = resolve)),
     );
     fireEvent.click(button);
-    fireEvent.click(screen.getByRole('link', {name: 'Back to stores'}));
+    fireEvent.click(storesCrumb());
     await screen.findByText('3 stores');
     await act(async () => respond(Response.json(inspection, {status: 201})));
     expect(screen.getByText('3 stores')).toBeInTheDocument();
@@ -152,6 +160,7 @@ describe('StoreDetailPage', () => {
         lastInspection: null,
       },
       '/api/stores/1/inspections': [],
+      '/api/tickets': [],
       'POST /api/stores/1/inspections': Response.json(
         {error: 'Store not found'},
         {status: 404},
@@ -188,5 +197,55 @@ describe('StoreDetailPage', () => {
       await screen.findByRole('heading', {name: 'Log in'}),
     ).toBeInTheDocument();
     expect(readSession()).toBeNull();
+  });
+});
+
+describe('Store details', () => {
+  /** The Store details panel's rows, as label and value text. */
+  async function details() {
+    const panel = (
+      await screen.findByRole('heading', {name: 'Store details'})
+    ).closest('section')!;
+    await within(panel).findByText('S-0001');
+    return panel;
+  }
+
+  it("shows an inspector the owner's name from the owner list", async () => {
+    stubApi({
+      '/api/stores/1': stores[0],
+      '/api/users/store-owners': [
+        {...owner, id: 'owner-2', firstName: 'Ana', lastName: 'Lee'},
+        owner,
+      ],
+    });
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/1'});
+    const panel = await details();
+    expect(await within(panel).findByText('Sam Carter')).toBeVisible();
+    expect(within(panel).getByText('Owner')).toBeVisible();
+  });
+
+  it('shows an owner their own name', async () => {
+    const fetch = stubApi({'/api/stores/1': stores[0]});
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores/1'});
+    const panel = await details();
+    expect(within(panel).getByText('Sam Carter')).toBeVisible();
+    // Only inspectors may list the owners.
+    expect(fetch).not.toHaveBeenCalledWith(
+      '/api/users/store-owners',
+      expect.anything(),
+    );
+  });
+
+  it('leaves the owner out when the owner list cannot be loaded', async () => {
+    stubApi({
+      '/api/stores/1': stores[0],
+      '/api/users/store-owners': Response.json(
+        {error: 'Internal server error'},
+        {status: 500},
+      ),
+    });
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/1'});
+    const panel = await details();
+    expect(within(panel).queryByText('Owner')).not.toBeInTheDocument();
   });
 });

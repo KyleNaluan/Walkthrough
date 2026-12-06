@@ -1,0 +1,56 @@
+/* Placard beside two lines: date, state and record, then the facts. */
+.row {
+  display: grid;
+  grid-template-columns: 28px auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'placard date state record'
+    'placard meta meta meta';
+  gap: 2px 10px;
+  align-items: center;
+  font-size: var(--wt-font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.state {
+  grid-area: state;
+  display: flex;
+}
+
+.placard {
+  grid-area: placard;
+  display: flex;
+  align-self: start;
+}
+
+.date {
+  grid-area: date;
+  color: var(--wt-color-ink);
+  font-weight: 650;
+}
+
+.record {
+  grid-area: record;
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.meta {
+  grid-area: meta;
+  min-width: 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+}
+
+.none,
+.failed {
+  margin: 0;
+  padding: 14px var(--mantine-spacing-md);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.failed {
+  color: var(--wt-color-red);
+}

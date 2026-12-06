@@ -1,0 +1,101 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item + .item {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.item[data-overdue] {
+  background: var(--wt-color-red-tint);
+  box-shadow: inset 3px 0 0 var(--wt-color-red);
+}
+
+/* Phones: description, then severity and status, then due date and record.
+   Wider: severity, description over status, due date, record. */
+.finding {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'desc desc desc'
+    'sev status status'
+    'due due rec';
+  gap: 6px 10px;
+  align-items: center;
+  padding: 12px var(--mantine-spacing-md);
+  color: inherit;
+  font-size: var(--wt-font-size-meta);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 62em) {
+  .finding {
+    grid-template-columns: 72px minmax(0, 1fr) 140px 64px;
+    grid-template-areas:
+      'sev desc due rec'
+      'sev status due rec';
+    gap: 2px 14px;
+  }
+}
+
+.finding:hover .description {
+  color: var(--wt-color-primary);
+  text-decoration: underline;
+}
+
+.finding:focus-visible {
+  outline: 2px solid var(--wt-color-primary);
+  outline-offset: -2px;
+}
+
+.severity {
+  grid-area: sev;
+  display: flex;
+}
+
+.description {
+  grid-area: desc;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.status {
+  grid-area: status;
+  color: var(--wt-color-dim);
+}
+
+.due {
+  grid-area: due;
+  color: var(--wt-color-dim);
+}
+
+.record {
+  grid-area: rec;
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.red {
+  color: var(--wt-color-red);
+  font-weight: 650;
+}
+
+.none,
+.failed {
+  margin: 0;
+  padding: 14px var(--mantine-spacing-md);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.failed {
+  color: var(--wt-color-red);
+}
