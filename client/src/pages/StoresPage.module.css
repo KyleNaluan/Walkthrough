@@ -25,26 +25,6 @@
   }
 }
 
-.empty {
-  padding: 28px var(--mantine-spacing-md);
-}
-
-.empty h2 {
-  margin: 0 0 4px;
-  font-size: var(--wt-font-size-panel-title);
-  font-weight: 700;
-}
-
-.empty p {
-  margin: 0;
-  color: var(--wt-color-dim);
-  font-size: var(--wt-font-size-small);
-}
-
-.empty p + * {
-  margin-top: 14px;
-}
-
 .faint {
   color: var(--wt-color-faint);
 }

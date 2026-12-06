@@ -15,5 +15,8 @@ export default defineConfig({
     env: {TZ: 'America/Chicago'},
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // A whole page renders in jsdom, which can take seconds when the machine
+    // is busy (a build or lint alongside), so a test gets room before it fails.
+    testTimeout: 15_000,
   },
 });

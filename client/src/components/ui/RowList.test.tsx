@@ -1,8 +1,8 @@
-import {screen, within} from '@testing-library/react';
+import {fireEvent, screen, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import {renderWithTheme} from '../../test/renderWithAuth';
-import {RowLink, RowList} from './RowList';
+import {Row, RowButton, RowLink, RowList} from './RowList';
 import {SkeletonRows} from './SkeletonRows';
 
 describe('RowList', () => {
@@ -31,6 +31,32 @@ describe('RowList', () => {
     expect(rows[0]).toHaveAttribute('data-edge', 'overdue');
     expect(rows[1]).not.toHaveAttribute('data-edge');
     expect(rows[2]).toHaveAttribute('data-edge', 'unread');
+  });
+
+  it('presses a button row, named by its label, and shows a plain row with no control', () => {
+    const onClick = vi.fn();
+    renderWithTheme(
+      <RowList label="Notifications">
+        <RowButton
+          onClick={onClick}
+          label="Unread: Fix submitted"
+          edge="unread"
+        >
+          Fix submitted
+        </RowButton>
+        <Row>Nothing to open</Row>
+      </RowList>,
+    );
+    const list = screen.getByRole('list', {name: 'Notifications'});
+    const [button, plain] = within(list).getAllByRole('listitem');
+    expect(button).toHaveAttribute('data-edge', 'unread');
+    fireEvent.click(
+      within(button).getByRole('button', {name: 'Unread: Fix submitted'}),
+    );
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(plain).toHaveTextContent('Nothing to open');
+    expect(within(plain).queryByRole('button')).toBeNull();
+    expect(within(plain).queryByRole('link')).toBeNull();
   });
 });
 

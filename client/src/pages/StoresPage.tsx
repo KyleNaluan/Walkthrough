@@ -1,8 +1,8 @@
 import {Button, CloseButton, Skeleton, TextInput} from '@mantine/core';
 import {IconPlus, IconSearch} from '@tabler/icons-react';
-import type {ReactNode} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import {useAuth} from '../auth/useAuth';
+import {Empty} from '../components/ui/Empty';
 import {Flag} from '../components/ui/Flag';
 import {GradePlacard} from '../components/ui/GradePlacard';
 import {Notice} from '../components/ui/Notice';
@@ -40,26 +40,6 @@ function lastInspected(summary: StoreSummary, short = false): string {
 function Placard({summary, size}: {summary: StoreSummary; size: number}) {
   return (
     <GradePlacard grade={summary.lastCompleted?.grade ?? null} size={size} />
-  );
-}
-
-function Empty({
-  title,
-  children,
-  action,
-}: {
-  title: string;
-  children: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <Panel>
-      <div className={classes.empty}>
-        <h2>{title}</h2>
-        <p>{children}</p>
-        {action}
-      </div>
-    </Panel>
   );
 }
 

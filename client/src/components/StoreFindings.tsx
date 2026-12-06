@@ -1,40 +1,12 @@
-import {Link} from 'react-router';
 import {isClosed} from '../lib/closed';
-import {formatShortDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
-import {recordNumber, TICKET_STATUS} from '../status';
 import type {TicketSummary} from '../types';
 import classes from './StoreFindings.module.css';
+import {TicketRow} from './tickets/TicketRow';
 import {Flag} from './ui/Flag';
 import {Panel} from './ui/Panel';
+import {RowList} from './ui/RowList';
 import {SkeletonRows} from './ui/SkeletonRows';
-import {SeverityLabel} from './ui/Tag';
-
-/** One open finding, linking to its ticket (story 9). */
-function FindingRow({ticket}: {ticket: TicketSummary}) {
-  const due = formatShortDate(ticket.deadline);
-  return (
-    <li className={classes.item} data-overdue={ticket.overdue || undefined}>
-      <Link to={`/tickets/${ticket.id}`} className={classes.finding}>
-        <span className={classes.severity}>
-          <SeverityLabel severity={ticket.severity} />
-        </span>
-        <span className={classes.description}>{ticket.description}</span>
-        <span className={classes.status}>
-          {TICKET_STATUS[ticket.status].label}
-        </span>
-        <span className={classes.due}>
-          {ticket.overdue ? (
-            <span className={classes.red}>Overdue since {due}</span>
-          ) : (
-            `Due ${due}`
-          )}
-        </span>
-        <span className={classes.record}>{recordNumber('T', ticket.id)}</span>
-      </Link>
-    </li>
-  );
-}
 
 /**
  * The store's findings that are not resolved or withdrawn, earliest deadline
@@ -67,11 +39,11 @@ export function StoreFindings({storeId}: {storeId: number}) {
         (open.length === 0 ? (
           <p className={classes.none}>No open findings.</p>
         ) : (
-          <ul className={classes.list} aria-label="Open findings">
+          <RowList label="Open findings">
             {open.map((ticket) => (
-              <FindingRow key={ticket.id} ticket={ticket} />
+              <TicketRow key={ticket.id} ticket={ticket} />
             ))}
-          </ul>
+          </RowList>
         ))}
     </Panel>
   );

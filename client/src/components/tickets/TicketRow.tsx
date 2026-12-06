@@ -1,51 +1,50 @@
-import {Group, Stack, Text, UnstyledButton} from '@mantine/core';
-import {IconChevronRight} from '@tabler/icons-react';
 import {Link} from 'react-router';
-import {formatDate} from '../../lib/format';
-import {recordNumber} from '../../status';
+import {formatShortDate} from '../../lib/format';
+import {recordNumber, TICKET_STATUS} from '../../status';
 import type {TicketSummary} from '../../types';
-import {OverdueBadge, SeverityBadge, StatusBadge} from '../ui/Badges';
+import {SeverityLabel} from '../ui/Tag';
+import classes from './TicketRow.module.css';
 
 /**
- * One ticket in a list, linking to its page: record number, store,
- * description, badges and deadline.
+ * One ticket in a list, linking to its page (story 9): severity,
+ * description, status, deadline and record number, with an overdue one
+ * marked red (AC 8.5). `withStore` adds the store's name, for lists that
+ * cover more than one store.
  */
-export function TicketRow({ticket}: {ticket: TicketSummary}) {
+export function TicketRow({
+  ticket,
+  withStore,
+}: {
+  ticket: TicketSummary;
+  withStore?: boolean;
+}) {
+  const due = formatShortDate(ticket.deadline);
   return (
-    <UnstyledButton
-      component={Link}
-      to={`/tickets/${ticket.id}`}
-      display="block"
-      px="md"
-      py="sm"
-      style={{borderTop: '1px solid var(--mantine-color-gray-2)'}}
-    >
-      <Group wrap="nowrap" gap="sm" align="center">
-        <Stack gap={6} flex={1} miw={0}>
-          <Text ff="monospace" fz="xs" c="dimmed" tt="uppercase">
-            {recordNumber('T', ticket.id)} · {ticket.store.name}
-          </Text>
-          <Text fw={600} lh={1.3}>
-            {ticket.description}
-          </Text>
-          <Group gap={6} wrap="wrap">
-            <StatusBadge status={ticket.status} />
-            <SeverityBadge severity={ticket.severity} />
-            {ticket.overdue && <OverdueBadge />}
-          </Group>
-          <Text fz="sm" c={ticket.overdue ? 'red.8' : 'dimmed'}>
-            Due{' '}
-            <Text span ff="monospace" fz="sm" fw={ticket.overdue ? 600 : 400}>
-              {formatDate(ticket.deadline)}
-            </Text>
-          </Text>
-        </Stack>
-        <IconChevronRight
-          size={18}
-          color="var(--mantine-color-gray-5)"
-          style={{flexShrink: 0}}
-        />
-      </Group>
-    </UnstyledButton>
+    <li className={classes.item} data-overdue={ticket.overdue || undefined}>
+      <Link
+        to={`/tickets/${ticket.id}`}
+        className={classes.ticket}
+        data-store={withStore || undefined}
+      >
+        <span className={classes.severity}>
+          <SeverityLabel severity={ticket.severity} />
+        </span>
+        <span className={classes.description}>{ticket.description}</span>
+        <span className={classes.status}>
+          {TICKET_STATUS[ticket.status].label}
+        </span>
+        {withStore && (
+          <span className={classes.store}>{ticket.store.name}</span>
+        )}
+        <span className={classes.due}>
+          {ticket.overdue ? (
+            <span className={classes.red}>Overdue since {due}</span>
+          ) : (
+            `Due ${due}`
+          )}
+        </span>
+        <span className={classes.record}>{recordNumber('T', ticket.id)}</span>
+      </Link>
+    </li>
   );
 }

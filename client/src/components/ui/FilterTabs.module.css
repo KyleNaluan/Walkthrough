@@ -1,7 +1,11 @@
 .tabs {
   display: inline-flex;
   max-width: 100%;
-  overflow: hidden;
+  /* Tabs that do not fit scroll sideways rather than squeeze. */
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* The tabs' offsets are measured from here when scrolling one into view. */
+  position: relative;
   border: 1px solid var(--wt-color-control);
   border-radius: var(--wt-radius-control);
   background: #fff;
@@ -27,6 +31,7 @@
   font: inherit;
   font-size: var(--wt-font-size-meta);
   font-weight: 500;
+  flex-shrink: 0;
   white-space: nowrap;
   cursor: pointer;
 }

@@ -1,0 +1,19 @@
+.empty {
+  padding: 28px var(--mantine-spacing-md);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--wt-font-size-panel-title);
+  font-weight: 700;
+}
+
+.body {
+  margin: 4px 0 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.action {
+  margin-top: 14px;
+}

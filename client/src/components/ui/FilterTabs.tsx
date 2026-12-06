@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react';
+import {useEffect, useRef, type ReactNode} from 'react';
 import classes from './FilterTabs.module.css';
 
 export interface FilterTab<K extends string> {
@@ -11,7 +11,9 @@ export interface FilterTab<K extends string> {
 
 /**
  * Square tabs that filter a list, each with its count. The chosen tab is
- * pressed. `full` stretches the tabs across the width.
+ * pressed. `full` stretches the tabs across the width. Tabs that do not fit
+ * scroll sideways, and the pressed one is scrolled into view, so a filter
+ * opened from a link is never hidden off the edge.
  */
 export function FilterTabs<K extends string>({
   label,
@@ -26,8 +28,31 @@ export function FilterTabs<K extends string>({
   onChange: (key: K) => void;
   full?: boolean;
 }) {
+  const group = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = group.current;
+    if (!box) return;
+    // Sideways only, so the page itself never jumps.
+    const reveal = () => {
+      const pressed = box.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!pressed) return;
+      const right = pressed.offsetLeft + pressed.offsetWidth;
+      if (pressed.offsetLeft < box.scrollLeft) {
+        box.scrollLeft = pressed.offsetLeft;
+      } else if (right > box.scrollLeft + box.clientWidth) {
+        box.scrollLeft = right - box.clientWidth;
+      }
+    };
+    reveal();
+    // Tabs grow when the web font or their counts arrive, so measure again.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    for (const tab of box.children) observer.observe(tab);
+    return () => observer.disconnect();
+  }, [value]);
   return (
     <div
+      ref={group}
       role="group"
       aria-label={label}
       className={classes.tabs}
