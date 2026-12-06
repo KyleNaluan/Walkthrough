@@ -1,4 +1,16 @@
-import type {ChecklistAnswer, Grade, Severity, TicketStatus} from './types';
+import type {
+  ChecklistAnswer,
+  Grade,
+  Role,
+  Severity,
+  TicketStatus,
+} from './types';
+
+/** Each role as the app names it. */
+export const ROLE_LABEL: Record<Role, string> = {
+  inspector: 'Inspector',
+  store_owner: 'Store owner',
+};
 
 /** Status names as the AC write them, with one colour each. */
 export const TICKET_STATUS: Record<

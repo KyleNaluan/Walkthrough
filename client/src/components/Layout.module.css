@@ -1,0 +1,177 @@
+/* The app's name, in navy on the sidebar and white on the phone top bar. */
+.wordmark {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Phones: navy top bar and bottom tab bar ---------- */
+.topBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 var(--mantine-spacing-md);
+  background: var(--wt-color-brand);
+  color: #fff;
+}
+
+.topBar .wordmark {
+  margin-right: auto;
+}
+
+.barButton {
+  height: 42px;
+  padding: 0 10px;
+  color: #fff;
+}
+
+.barButton:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tabBar {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  height: 100%;
+  border-top: 1px solid var(--wt-color-line);
+  background: #fff;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--wt-color-faint);
+  font-size: var(--wt-font-size-tiny);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  color: var(--wt-color-primary);
+}
+
+.tab[aria-current='page']::before {
+  position: absolute;
+  top: -1px;
+  right: 30%;
+  left: 30%;
+  height: 3px;
+  background: var(--wt-color-primary);
+  content: '';
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--wt-color-primary);
+  outline-offset: -2px;
+}
+
+/* ---------- Desktop: white sidebar ---------- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px;
+  border-right: 1px solid var(--wt-color-line);
+  background: #fff;
+}
+
+.sidebar .wordmark {
+  padding: 18px 10px;
+  color: var(--wt-color-brand);
+}
+
+.sideLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  margin-bottom: 2px;
+  padding: 0 10px;
+  border-radius: var(--wt-radius-control);
+  color: #3d444d;
+  font-size: var(--wt-font-size-small);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sideLink > svg {
+  flex: none;
+  color: #6b737d;
+}
+
+.sideLink:hover {
+  background: var(--wt-color-page);
+}
+
+.sideLink[aria-current='page'] {
+  background: var(--wt-color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--wt-color-primary);
+  color: var(--wt-color-brand);
+  font-weight: 650;
+}
+
+.sideLink[aria-current='page'] > svg {
+  color: var(--wt-color-primary);
+}
+
+.sideLink:focus-visible,
+.user:focus-visible {
+  outline: 2px solid var(--wt-color-primary);
+  outline-offset: -2px;
+}
+
+.count {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--wt-radius-label);
+  background: var(--wt-color-red);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.foot {
+  padding: 12px 0 10px;
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 6px 10px;
+  border-radius: var(--wt-radius-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.user:hover {
+  background: var(--wt-color-page);
+}
+
+.user[aria-current='page'] {
+  background: var(--wt-color-primary-tint);
+}
+
+.userName {
+  font-size: var(--wt-font-size-meta);
+  font-weight: 600;
+}
+
+.userRole {
+  color: var(--wt-color-dim);
+  font-size: 0.75rem;
+}
+
+/* The page column. Pages keep today's width until their own slice. */
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+}

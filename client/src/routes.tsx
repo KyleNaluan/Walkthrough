@@ -4,6 +4,7 @@ import {ProtectedRoute} from './auth/ProtectedRoute';
 import {landingPathFor, useAuth} from './auth/useAuth';
 import {Layout} from './components/Layout';
 import {Loading} from './components/ui/LoadState';
+import {AccountPage} from './pages/AccountPage';
 import {DashboardPage} from './pages/DashboardPage';
 import {LoginPage} from './pages/LoginPage';
 import {NewOwnerPage} from './pages/NewOwnerPage';
@@ -56,6 +57,7 @@ export function AppRoutes() {
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/owners/new" element={<NewOwnerPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route
             path="/tickets/:ticketId"
             element={

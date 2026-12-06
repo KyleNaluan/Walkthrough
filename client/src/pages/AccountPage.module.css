@@ -1,0 +1,25 @@
+.page {
+  max-width: 640px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px var(--mantine-spacing-md) 16px;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.details {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.action {
+  padding: var(--mantine-spacing-md);
+}

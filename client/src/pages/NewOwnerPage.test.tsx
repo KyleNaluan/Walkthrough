@@ -4,6 +4,7 @@ import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
 import {stubApi} from '../test/stubApi';
 import {inspector, owner} from '../test/users';
+import {atDesktopWidth} from '../test/viewport';
 
 const EMAIL_TAKEN = 'An account with this email already exists';
 
@@ -115,16 +116,38 @@ describe('NewOwnerPage (story 22)', () => {
     expect(postedBody(fetch)).toBeUndefined();
   });
 
-  it('shows Add owner only to inspectors (AC 22.5)', () => {
+  it('shows Add owner only to inspectors, in the sidebar on a desktop (AC 22.5)', () => {
+    atDesktopWidth();
     stubApi({'/api/stores': []});
     const {unmount} = renderWithAuth(<AppRoutes />, {
       user: inspector,
       route: '/stores',
     });
-    expect(screen.getByRole('link', {name: 'Add owner'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: 'Add owner'})).toHaveAttribute(
+      'href',
+      '/owners/new',
+    );
     unmount();
     sessionStorage.clear();
     renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
+    expect(
+      screen.queryByRole('link', {name: 'Add owner'}),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows Add owner only to inspectors, on the Account page on a phone (AC 22.5)', () => {
+    stubApi({});
+    const {unmount} = renderWithAuth(<AppRoutes />, {
+      user: inspector,
+      route: '/account',
+    });
+    expect(screen.getByRole('link', {name: 'Add owner'})).toHaveAttribute(
+      'href',
+      '/owners/new',
+    );
+    unmount();
+    sessionStorage.clear();
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/account'});
     expect(
       screen.queryByRole('link', {name: 'Add owner'}),
     ).not.toBeInTheDocument();
