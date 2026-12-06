@@ -3,7 +3,7 @@ import {IconCheck, IconMinus, IconX} from '@tabler/icons-react';
 import {useCallback, useEffect, useId, useState} from 'react';
 import {ApiError, apiPut} from '../api';
 import {useApi} from '../lib/useApi';
-import {CHECKLIST_ANSWER, recordNumber} from '../status';
+import {CHECKLIST_ANSWER_LABEL, recordNumber} from '../status';
 import type {ChecklistAnswer, ChecklistEntry, Ticket} from '../types';
 import classes from './Checklist.module.css';
 import {Panel} from './ui/Panel';
@@ -171,7 +171,7 @@ function ChecklistRow({
               className={classes.radio}
             />
             <Icon size={18} stroke={2.25} aria-hidden />
-            {CHECKLIST_ANSWER[value].label}
+            {CHECKLIST_ANSWER_LABEL[value]}
           </label>
         ))}
       </div>

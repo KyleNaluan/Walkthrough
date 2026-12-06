@@ -32,7 +32,7 @@ import {SeverityLabel} from '../components/ui/Tag';
 import {pendingExtension} from '../lib/extensions';
 import {formatDate, formatShortDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
-import {TICKET_STATUS, recordNumber} from '../status';
+import {TICKET_STATUS_LABEL, recordNumber} from '../status';
 import type {TicketDetail} from '../types';
 import classes from './TicketDetailPage.module.css';
 
@@ -65,7 +65,7 @@ function TicketHeader({ticket}: {ticket: TicketDetail}) {
             <SeverityLabel severity={ticket.severity} />
           </li>
           <li className={classes.status}>
-            {TICKET_STATUS[ticket.status].label}
+            {TICKET_STATUS_LABEL[ticket.status]}
           </li>
           {ticket.overdue && (
             <li>

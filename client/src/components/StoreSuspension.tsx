@@ -1,20 +1,13 @@
-import {
-  Alert,
-  Button,
-  Modal,
-  SimpleGrid,
-  Stack,
-  Text,
-  Textarea,
-} from '@mantine/core';
+import {Button, Modal, SimpleGrid, Stack, Text, Textarea} from '@mantine/core';
 import {useForm} from '@mantine/form';
-import {IconAlertCircle, IconBan, IconLockOpen} from '@tabler/icons-react';
+import {IconBan, IconLockOpen} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiPost} from '../api';
 import {formatDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
 import type {StoreSuspension} from '../types';
 import classes from './StoreSuspension.module.css';
+import {Callout} from './ui/Callout';
 import {Dl} from './ui/Dl';
 import {Panel} from './ui/Panel';
 
@@ -125,11 +118,7 @@ function ActiveSuspension({
               Lift suspension
             </Button>
           )}
-          {error && (
-            <p role="alert" className={classes.error}>
-              {error}
-            </p>
-          )}
+          {error && <Callout tone="bad">{error}</Callout>}
         </div>
       )}
       <Modal
@@ -234,15 +223,7 @@ function SuspendStore({
               data-autofocus
               {...form.getInputProps('reason')}
             />
-            {error && (
-              <Alert
-                color="red"
-                variant="light"
-                icon={<IconAlertCircle size={18} />}
-              >
-                {error}
-              </Alert>
-            )}
+            {error && <Callout tone="bad">{error}</Callout>}
             <SimpleGrid cols={2} spacing="sm">
               <Button variant="default" onClick={close}>
                 Cancel

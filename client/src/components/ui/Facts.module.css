@@ -1,5 +1,6 @@
-/* Facts joined by a middle dot. A fact never breaks inside, and the one
-   that starts a line has its dot cut off by the negative margin. */
+/* Facts joined by a middle dot. A fact moves to a new line before it
+   breaks, and only breaks inside when it is wider than the whole line. The
+   fact that starts a line has its dot cut off by the negative margin. */
 .facts {
   overflow: hidden;
 }
@@ -14,7 +15,6 @@
 
 .fact {
   min-width: 0;
-  white-space: nowrap;
 }
 
 .fact::before {

@@ -61,11 +61,13 @@
   list-style: none;
 }
 
+/* Severity, description and record number. The record stays at the right
+   however long the description runs. */
 .finding {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: 8px;
   padding: 10px var(--mantine-spacing-md);
   font-size: var(--wt-font-size-small);
 }
@@ -80,9 +82,8 @@
 }
 
 .description {
-  flex: 1;
-  min-width: 12rem;
   font-weight: 550;
+  overflow-wrap: anywhere;
 }
 
 .record {

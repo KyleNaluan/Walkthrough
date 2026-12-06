@@ -1,6 +1,6 @@
 import {Link} from 'react-router';
 import {formatShortDate} from '../../lib/format';
-import {recordNumber, TICKET_STATUS} from '../../status';
+import {recordNumber, TICKET_STATUS_LABEL} from '../../status';
 import type {TicketSummary} from '../../types';
 import {SeverityLabel} from '../ui/Tag';
 import classes from './TicketRow.module.css';
@@ -31,7 +31,7 @@ export function TicketRow({
         </span>
         <span className={classes.description}>{ticket.description}</span>
         <span className={classes.status}>
-          {TICKET_STATUS[ticket.status].label}
+          {TICKET_STATUS_LABEL[ticket.status]}
         </span>
         {withStore && (
           <span className={classes.store}>{ticket.store.name}</span>

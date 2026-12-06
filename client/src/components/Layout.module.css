@@ -171,10 +171,10 @@
 }
 
 /*
- * The page column. Pages keep today's width until their own slice; a page
- * marked data-width="wide" (the stores list) gets C2's 1200px column, and one
- * marked data-width="reading" (an inspection) its 880px column, and one
- * marked data-width="form" (add store, add owner, account) its 640px column.
+ * The page column: 760px for the dashboard and notifications, 1200px for a
+ * page marked data-width="wide" (stores, a store, tickets and a ticket),
+ * 880px for data-width="reading" (an inspection) and 640px for
+ * data-width="form" (add store, add owner and account).
  */
 .page {
   max-width: 760px;

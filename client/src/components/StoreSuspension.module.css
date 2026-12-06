@@ -31,12 +31,6 @@
   font-size: var(--wt-font-size-small);
 }
 
-.error {
-  margin: 0;
-  color: var(--wt-color-red);
-  font-size: var(--wt-font-size-small);
-}
-
 .missing {
   margin: 0 0 12px;
   color: var(--wt-color-dim);

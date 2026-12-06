@@ -26,6 +26,38 @@ const navy: MantineColorsTuple = [
 ];
 
 /**
+ * Mantine's red and green, rebuilt so shade 8 (the shade every filled and
+ * outline button uses) is the app's red and green and shade 9, used on
+ * hover, is a step darker. Red buttons then match overdue and failing
+ * items, and green ones match a passed checklist answer.
+ */
+const red: MantineColorsTuple = [
+  '#fdf3f2',
+  '#fbe3e1',
+  '#f5c2bd',
+  '#ee9d95',
+  '#e6766c',
+  '#dc5246',
+  '#d23b2f',
+  '#cb3024',
+  '#c4281c',
+  '#a3201a',
+];
+
+const green: MantineColorsTuple = [
+  '#eef7f1',
+  '#d5ecdd',
+  '#addbbe',
+  '#80c79b',
+  '#58b47c',
+  '#3fa267',
+  '#2f9058',
+  '#25844e',
+  '#1d7a45',
+  '#15633a',
+];
+
+/**
  * Every design value in one place. Mantine reads some of them through the
  * theme below, and `cssVariablesResolver` publishes all of them as
  * `--wt-*` CSS variables (for example `--wt-color-grade-a` or
@@ -51,10 +83,10 @@ export const tokens = {
     primary: navy[8],
     primaryTint: navy[0],
     /** Overdue and failing only. */
-    red: '#c4281c',
-    redTint: '#fdf3f2',
-    green: '#1d7a45',
-    greenTint: '#eef7f1',
+    red: red[8],
+    redTint: red[0],
+    green: green[8],
+    greenTint: green[0],
     gradeA: '#1d7a45',
     gradeB: '#2266b0',
     gradeC: '#bd580b',
@@ -82,7 +114,7 @@ export const tokens = {
 } as const;
 
 export const theme = createTheme({
-  colors: {navy},
+  colors: {navy, red, green},
   primaryColor: 'navy',
   primaryShade: {light: 8, dark: 6},
   black: tokens.color.ink,
@@ -150,10 +182,6 @@ export const theme = createTheme({
         label: {minHeight: 42, display: 'flex', alignItems: 'center'},
       },
     },
-    // Cards stay white on the grey page.
-    Paper: {defaultProps: {withBorder: true, bg: 'white'}},
-    Card: {defaultProps: {withBorder: true, bg: 'white'}},
-    Badge: {defaultProps: {radius: 'sm'}},
   },
 });
 

@@ -19,7 +19,7 @@ import {PageTitle} from '../components/ui/PageTitle';
 import {SkeletonRows} from '../components/ui/SkeletonRows';
 import {SeverityLabel, Tag} from '../components/ui/Tag';
 import {useApi} from '../lib/useApi';
-import {TICKET_STATUS, recordNumber} from '../status';
+import {TICKET_STATUS_LABEL, recordNumber} from '../status';
 import type {InspectionDetail, Ticket} from '../types';
 import classes from './InspectionPage.module.css';
 
@@ -83,13 +83,13 @@ function InspectionHeader({detail}: {detail: InspectionDetail}) {
               <>
                 Started{' '}
                 <b>{startedFormat.format(new Date(detail.startedAt))}</b>
-                {detail.completedAt && (
-                  <>
-                    , completed{' '}
-                    <b>{startedFormat.format(new Date(detail.completedAt))}</b>
-                  </>
-                )}
               </>,
+              detail.completedAt && (
+                <>
+                  Completed{' '}
+                  <b>{startedFormat.format(new Date(detail.completedAt))}</b>
+                </>
+              ),
             ]}
           />
         </div>
@@ -108,7 +108,7 @@ function FindingRow({ticket}: {ticket: Ticket}) {
         <span className={classes.description}>{ticket.description}</span>
       </div>
       <div className={classes.findingMeta}>
-        <span>{TICKET_STATUS[ticket.status].label}</span>
+        <span>{TICKET_STATUS_LABEL[ticket.status]}</span>
         <span>Due {deadlineFormat.format(new Date(ticket.deadline))}</span>
         <span className={classes.mono}>{recordNumber('T', ticket.id)}</span>
       </div>

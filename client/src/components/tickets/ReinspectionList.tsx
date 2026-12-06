@@ -5,7 +5,7 @@ import {Link} from 'react-router';
 import {ApiError, apiPost} from '../../api';
 import {formatShortDate} from '../../lib/format';
 import {useApi} from '../../lib/useApi';
-import {TICKET_STATUS, recordNumber} from '../../status';
+import {TICKET_STATUS_LABEL, recordNumber} from '../../status';
 import type {TicketDetail, TicketSummary} from '../../types';
 import {Callout} from '../ui/Callout';
 import {Panel} from '../ui/Panel';
@@ -50,7 +50,7 @@ function ReinspectionRow({
             <span className={classes.description}>{ticket.description}</span>
           </div>
           <div className={classes.meta}>
-            <span>{TICKET_STATUS[status].label}</span>
+            <span>{TICKET_STATUS_LABEL[status]}</span>
             {ticket.reinspectionScheduledFor && (
               <span>
                 Due {formatShortDate(ticket.reinspectionScheduledFor)}

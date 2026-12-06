@@ -6,7 +6,7 @@ import {useState} from 'react';
 import {ApiError, apiUpload} from '../api';
 import {resizeImage} from '../lib/resizeImage';
 import {parseDate, today} from '../lib/today';
-import {SEVERITY} from '../status';
+import {SEVERITY_LABEL} from '../status';
 import type {Severity, Ticket} from '../types';
 import {Callout} from './ui/Callout';
 import classes from './FindingForm.module.css';
@@ -103,7 +103,7 @@ export function FindingForm({
         {...form.getInputProps('severity')}
       >
         <Group gap="lg">
-          {Object.entries(SEVERITY).map(([value, {label}]) => (
+          {Object.entries(SEVERITY_LABEL).map(([value, label]) => (
             <Radio key={value} value={value} label={label} />
           ))}
         </Group>

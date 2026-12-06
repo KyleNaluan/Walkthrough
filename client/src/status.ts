@@ -12,50 +12,27 @@ export const ROLE_LABEL: Record<Role, string> = {
   store_owner: 'Store owner',
 };
 
-/** Status names as the AC write them, with one colour each. */
-export const TICKET_STATUS: Record<
-  TicketStatus,
-  {label: string; color: string}
-> = {
-  open: {label: 'Open', color: 'orange'},
-  pending_review: {label: 'Pending review', color: 'navy'},
-  changes_requested: {label: 'Changes requested', color: 'red'},
-  reinspection_scheduled: {label: 'Re-inspection scheduled', color: 'grape'},
-  resolved: {label: 'Resolved', color: 'green'},
+/** Status names as the AC write them. */
+export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
+  open: 'Open',
+  pending_review: 'Pending review',
+  changes_requested: 'Changes requested',
+  reinspection_scheduled: 'Re-inspection scheduled',
+  resolved: 'Resolved',
   // Story 30: closed without a fix.
-  withdrawn: {label: 'Withdrawn', color: 'gray'},
+  withdrawn: 'Withdrawn',
 };
 
-export const SEVERITY: Record<Severity, {label: string; color: string}> = {
-  low: {label: 'Low', color: 'yellow'},
-  medium: {label: 'Medium', color: 'orange'},
-  high: {label: 'High', color: 'red'},
+export const SEVERITY_LABEL: Record<Severity, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
 };
 
-export const CHECKLIST_ANSWER: Record<
-  ChecklistAnswer,
-  {label: string; color: string}
-> = {
-  pass: {label: 'Pass', color: 'green'},
-  fail: {label: 'Fail', color: 'red'},
-  na: {label: 'N/A', color: 'gray'},
-};
-
-/** Whether an inspection is completed (story 16), with one colour each. */
-export const INSPECTION_STATE: Record<
-  'completed' | 'in_progress',
-  {label: string; color: string}
-> = {
-  completed: {label: 'Completed', color: 'green'},
-  in_progress: {label: 'In progress', color: 'navy'},
-};
-
-/** Grade letters (story 24), with one colour each. */
-export const GRADE: Record<Grade['letter'], {color: string}> = {
-  A: {color: 'green'},
-  B: {color: 'teal'},
-  C: {color: 'orange'},
-  F: {color: 'red'},
+export const CHECKLIST_ANSWER_LABEL: Record<ChecklistAnswer, string> = {
+  pass: 'Pass',
+  fail: 'Fail',
+  na: 'N/A',
 };
 
 /** "9 of 10 items passed"; N/A items are in neither number (AC 24.3). */

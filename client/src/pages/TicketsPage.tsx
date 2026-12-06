@@ -13,7 +13,7 @@ import {RowList} from '../components/ui/RowList';
 import {SkeletonRows} from '../components/ui/SkeletonRows';
 import {dashboardCountFor} from '../lib/dashboard';
 import {useApi} from '../lib/useApi';
-import {TICKET_STATUS} from '../status';
+import {TICKET_STATUS_LABEL} from '../status';
 import type {TicketStatus, TicketSummary} from '../types';
 import classes from './TicketsPage.module.css';
 
@@ -21,12 +21,12 @@ const ALL = 'all';
 
 type Tab = TicketStatus | typeof ALL;
 
-const STATUSES = Object.keys(TICKET_STATUS) as TicketStatus[];
+const STATUSES = Object.keys(TICKET_STATUS_LABEL) as TicketStatus[];
 
 /** The ?status= value if it is a real status, otherwise null (all). */
 function statusFrom(params: URLSearchParams): TicketStatus | null {
   const value = params.get('status');
-  return value && value in TICKET_STATUS ? (value as TicketStatus) : null;
+  return value && value in TICKET_STATUS_LABEL ? (value as TicketStatus) : null;
 }
 
 /**
@@ -60,7 +60,7 @@ export function TicketsPage() {
     {key: ALL, label: 'All', count: all?.length},
     ...STATUSES.map((key) => ({
       key,
-      label: TICKET_STATUS[key].label,
+      label: TICKET_STATUS_LABEL[key],
       count: all?.filter((ticket) => ticket.status === key).length,
     })),
   ];
@@ -115,7 +115,7 @@ export function TicketsPage() {
             show && all.length === 0
               ? `No ${show.label.toLowerCase()} right now.`
               : status
-                ? `No tickets are ${TICKET_STATUS[status].label.toLowerCase()}.`
+                ? `No tickets are ${TICKET_STATUS_LABEL[status].toLowerCase()}.`
                 : inspector
                   ? 'No findings have been recorded yet.'
                   : 'Your stores have no tickets.'

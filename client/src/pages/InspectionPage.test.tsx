@@ -850,6 +850,11 @@ function pageHeader() {
     .parentElement!.parentElement!;
 }
 
+/** The first fact in the page header: the inspection's state tag. */
+function inspectionState() {
+  return within(pageHeader()).getAllByRole('listitem')[0];
+}
+
 /** The box in the summary for `label`, with its count. */
 function summaryCount(label: string) {
   const summary = screen
@@ -905,7 +910,7 @@ describe('complete an inspection (story 16)', () => {
     expect(within(summary).getByText('T-0012').parentElement).toHaveTextContent(
       'Raw chicken stored above salad',
     );
-    expect(within(pageHeader()).getByText('Completed')).toBeInTheDocument();
+    expect(inspectionState()).toHaveTextContent(/^Completed$/);
     expect(within(pageHeader()).getByText('Grade F')).toBeInTheDocument();
     expect(within(summary).getByText('Grade F')).toBeInTheDocument();
     expect(
@@ -946,7 +951,7 @@ describe('complete an inspection (story 16)', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(sentCompletes(fetch)).toHaveLength(0);
-    expect(within(pageHeader()).getByText('In progress')).toBeInTheDocument();
+    expect(inspectionState()).toHaveTextContent(/^In progress$/);
     expect(
       within(await itemRow(0)).getByRole('radio', {name: 'Pass'}),
     ).toBeChecked();
@@ -984,7 +989,7 @@ describe('complete an inspection (story 16)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Answer every checklist item first',
     );
-    expect(within(pageHeader()).getByText('In progress')).toBeInTheDocument();
+    expect(inspectionState()).toHaveTextContent(/^In progress$/);
     expect(
       within(await itemRow(1)).getByRole('radio', {name: 'Pass'}),
     ).toBeEnabled();
@@ -1038,7 +1043,7 @@ describe('complete an inspection (story 16)', () => {
       });
       await completeAndConfirm();
       await screen.findByRole('heading', {name: 'Summary'});
-      expect(within(pageHeader()).getByText('Completed')).toBeInTheDocument();
+      expect(inspectionState()).toHaveTextContent(/^Completed$/);
       expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.queryByRole('radio')).toBeNull();
       expect(screen.queryByRole('button', {name: 'Save finding'})).toBeNull();
@@ -1070,14 +1075,14 @@ describe('complete an inspection (story 16)', () => {
     expect(summaryCount('Passed')).toHaveTextContent('2');
     expect(summaryCount('Failed')).toHaveTextContent('1');
     expect(summaryCount('N/A')).toHaveTextContent('0');
-    expect(within(pageHeader()).getByText('Completed')).toBeInTheDocument();
+    expect(inspectionState()).toHaveTextContent(/^Completed$/);
     expect(screen.getByText(/Oct 14, 2026, 10:20\sAM/)).toBeInTheDocument();
   });
 
   it("shows the store's owner the summary of a completed inspection and no Complete inspection button (AC 16.1)", async () => {
     await openCompleted(owner);
     expect(summaryCount('Passed')).toHaveTextContent('2');
-    expect(within(pageHeader()).getByText('Completed')).toBeInTheDocument();
+    expect(inspectionState()).toHaveTextContent(/^Completed$/);
     expect(
       screen.queryByRole('button', {name: 'Complete inspection'}),
     ).toBeNull();
@@ -1093,6 +1098,22 @@ describe('complete an inspection (story 16)', () => {
       screen.queryByRole('button', {name: 'Complete inspection'}),
     ).toBeNull();
     expect(fetch.mock.calls.some(([, init]) => init?.method !== 'GET')).toBe(
+      false,
+    );
+  });
+
+  it('gives the start and completion times a fact each, so a phone can wrap between them', async () => {
+    await openCompleted(inspector);
+    const facts = within(pageHeader())
+      .getAllByRole('listitem')
+      .map((fact) => fact.textContent);
+    expect(facts.filter((fact) => fact?.startsWith('Started '))).toHaveLength(
+      1,
+    );
+    expect(facts.filter((fact) => fact?.startsWith('Completed '))).toHaveLength(
+      1,
+    );
+    expect(facts.some((fact) => /Started.*ompleted/.test(fact ?? ''))).toBe(
       false,
     );
   });

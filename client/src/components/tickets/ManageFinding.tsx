@@ -7,7 +7,7 @@ import {ApiError, apiPost, apiPut} from '../../api';
 import {isClosed} from '../../lib/closed';
 import {formatDateTime} from '../../lib/format';
 import {parseDate, today} from '../../lib/today';
-import {SEVERITY} from '../../status';
+import {SEVERITY_LABEL} from '../../status';
 import type {Severity, TicketDetail} from '../../types';
 import {Callout} from '../ui/Callout';
 import {Panel} from '../ui/Panel';
@@ -104,7 +104,7 @@ function EditFindingForm({
           {...form.getInputProps('severity')}
         >
           <Group mt={4}>
-            {Object.entries(SEVERITY).map(([value, {label}]) => (
+            {Object.entries(SEVERITY_LABEL).map(([value, label]) => (
               <Radio key={value} value={value} label={label} disabled={busy} />
             ))}
           </Group>

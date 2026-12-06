@@ -99,6 +99,12 @@ describe('theme tokens', () => {
     expect(theme.black).toBe(tokens.color.ink);
   });
 
+  it('fills red and green buttons with the token red and green', () => {
+    const shade = (theme.primaryShade as {light: number}).light;
+    expect(theme.colors?.red?.[shade]).toBe(tokens.color.red);
+    expect(theme.colors?.green?.[shade]).toBe(tokens.color.green);
+  });
+
   it('uses the token radii and type sizes for Mantine sizes', () => {
     expect(theme.radius).toMatchObject({
       xs: tokens.radius.label,
@@ -138,6 +144,15 @@ describe('token contrast (WCAG AA, 4.5:1)', () => {
       expect(
         contrast(tokens.color[colour], tokens.color.panel),
       ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each(['red', 'green', 'primary'] as const)(
+    'keeps a white label readable on a %s button',
+    (colour) => {
+      expect(contrast(tokens.color[colour], '#ffffff')).toBeGreaterThanOrEqual(
+        4.5,
+      );
     },
   );
 

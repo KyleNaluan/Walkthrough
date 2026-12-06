@@ -7,9 +7,9 @@ import {SkeletonRows} from '../components/ui/SkeletonRows';
 import {formatDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
 import {
-  CHECKLIST_ANSWER,
-  SEVERITY,
-  TICKET_STATUS,
+  CHECKLIST_ANSWER_LABEL,
+  SEVERITY_LABEL,
+  TICKET_STATUS_LABEL,
   itemsPassed,
   recordNumber,
 } from '../status';
@@ -173,7 +173,7 @@ function Report({
         rows={checklist.map((item, i) => [
           String(i + 1),
           item.text,
-          item.answer ? CHECKLIST_ANSWER[item.answer].label : 'Not answered',
+          item.answer ? CHECKLIST_ANSWER_LABEL[item.answer] : 'Not answered',
           item.ticketId ? recordNumber('T', item.ticketId) : '',
         ])}
       />
@@ -190,9 +190,9 @@ function Report({
           rows={inspection.tickets.map((ticket) => [
             recordNumber('T', ticket.id),
             ticket.description,
-            SEVERITY[ticket.severity].label,
+            SEVERITY_LABEL[ticket.severity],
             formatDate(ticket.deadline),
-            TICKET_STATUS[ticket.status].label,
+            TICKET_STATUS_LABEL[ticket.status],
           ])}
         />
       )}

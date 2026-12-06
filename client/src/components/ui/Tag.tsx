@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {CHECKLIST_ANSWER, SEVERITY} from '../../status';
+import {CHECKLIST_ANSWER_LABEL, SEVERITY_LABEL} from '../../status';
 import type {ChecklistAnswer, Severity} from '../../types';
 import classes from './Tag.module.css';
 
@@ -22,7 +22,7 @@ export function Tag({tone, children}: {tone: TagTone; children: ReactNode}) {
 
 /** A finding's severity: High, Medium or Low. */
 export function SeverityLabel({severity}: {severity: Severity}) {
-  return <Tag tone={severity}>{SEVERITY[severity].label}</Tag>;
+  return <Tag tone={severity}>{SEVERITY_LABEL[severity]}</Tag>;
 }
 
 const ANSWER_TONE: Record<ChecklistAnswer, TagTone> = {
@@ -34,5 +34,5 @@ const ANSWER_TONE: Record<ChecklistAnswer, TagTone> = {
 /** A checklist answer: Pass, Fail, N/A, or Not answered. */
 export function AnswerLabel({answer}: {answer: ChecklistAnswer | null}) {
   if (!answer) return <Tag tone="neutral">Not answered</Tag>;
-  return <Tag tone={ANSWER_TONE[answer]}>{CHECKLIST_ANSWER[answer].label}</Tag>;
+  return <Tag tone={ANSWER_TONE[answer]}>{CHECKLIST_ANSWER_LABEL[answer]}</Tag>;
 }
