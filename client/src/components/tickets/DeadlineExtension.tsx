@@ -20,6 +20,7 @@ import {
 import {useState} from 'react';
 import {ApiError, apiPost} from '../../api';
 import {useAuth} from '../../auth/useAuth';
+import {isClosed} from '../../lib/closed';
 import {pendingExtension} from '../../lib/extensions';
 import {formatDate} from '../../lib/format';
 import {parseDate, today} from '../../lib/today';
@@ -168,8 +169,8 @@ function OwnerExtension({
       </Section>
     );
   }
-  // A resolved ticket's deadline no longer matters (AC 17.5).
-  if (ticket.status === 'resolved') return null;
+  // A closed ticket's deadline no longer matters (AC 17.5, story 30).
+  if (isClosed(ticket.status)) return null;
 
   return (
     <Section title="Deadline extension">

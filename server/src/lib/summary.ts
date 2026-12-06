@@ -1,10 +1,10 @@
 import type {TicketStatus} from '../db/types.js';
 import type {Grade} from './grade.js';
-import {isOverdue} from './validate.js';
+import {isClosed, isOverdue} from './validate.js';
 
 /** A store's standing at a glance (story 20). */
 export interface StoreSummary {
-  /** Tickets that are not resolved, whatever step they are at. */
+  /** Tickets that are not resolved or withdrawn, whatever step they are at. */
   openTickets: number;
   /** Open tickets whose deadline has passed, as the ticket list counts them. */
   overdueTickets: number;
@@ -39,8 +39,7 @@ export function summarizeStore(
     }
   }
   return {
-    openTickets: tickets.filter((ticket) => ticket.status !== 'resolved')
-      .length,
+    openTickets: tickets.filter((ticket) => !isClosed(ticket.status)).length,
     overdueTickets: tickets.filter((ticket) =>
       isOverdue(ticket.deadline, ticket.status),
     ).length,

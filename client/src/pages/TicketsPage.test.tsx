@@ -184,6 +184,9 @@ describe('TicketsPage (story 8)', () => {
       fixes: [],
       reinspections: [],
       extensionRequests: [],
+      acknowledgement: null,
+      withdrawal: null,
+      edit: null,
     };
     stubApi({
       '/api/tickets': tickets,
