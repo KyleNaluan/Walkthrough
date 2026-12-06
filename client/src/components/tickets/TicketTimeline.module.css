@@ -1,0 +1,106 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item + .item {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+/* The title with its time on the right, then who and what was said. On
+   phones the time goes under the title. */
+.event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 12px var(--mantine-spacing-md);
+}
+
+.title {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.when {
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.who {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+}
+
+.body {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 6px;
+  font-size: var(--wt-font-size-small);
+  line-height: 1.5;
+}
+
+.body > * {
+  max-width: 100%;
+}
+
+@media (max-width: 47.99em) {
+  .event {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .when {
+    text-align: left;
+  }
+}
+
+.said {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--wt-color-line);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.line b {
+  font-weight: 650;
+}
+
+.note {
+  margin: 0;
+  color: var(--wt-color-dim);
+}
+
+.photo {
+  width: 100%;
+  max-width: 360px;
+}
+
+.review {
+  display: grid;
+  gap: 6px;
+}
+
+.reviewHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+  font-variant-numeric: tabular-nums;
+}

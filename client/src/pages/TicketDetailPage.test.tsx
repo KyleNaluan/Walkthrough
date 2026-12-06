@@ -108,10 +108,16 @@ describe('TicketDetailPage', () => {
         name: 'Raw chicken stored above salad',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('T-0004 · Main St Diner')).toBeInTheDocument();
-    expect(screen.getByText('Open')).toBeInTheDocument();
-    expect(screen.getByText('High')).toBeInTheDocument();
-    expect(screen.getByText('Oct 20, 2026')).toBeInTheDocument();
+    const flags = within(screen.getByRole('list', {name: 'Ticket status'}));
+    expect(flags.getByText('High')).toBeInTheDocument();
+    expect(flags.getByText('Open')).toBeInTheDocument();
+    expect(flags.queryByText('Overdue')).toBeNull();
+    expect(screen.getByText('T-0004', {selector: 'p *'})).toBeInTheDocument();
+    const finding = screen.getByRole('region', {name: 'Finding'});
+    expect(
+      within(finding).getByText('Deadline').nextElementSibling,
+    ).toHaveTextContent('Oct 20, 2026');
+    expect(within(finding).getByText('INS-0001')).toBeInTheDocument();
     // The placeholder shares the photo's name until the link arrives.
     await waitFor(() =>
       expect(
@@ -120,13 +126,59 @@ describe('TicketDetailPage', () => {
     );
   });
 
+  it('links back to the tickets list and to the store', async () => {
+    openTicket(inspector, ticket('open'));
+    const crumbs = await screen.findByRole('navigation', {name: 'Breadcrumb'});
+    expect(within(crumbs).getByRole('link', {name: 'Tickets'})).toHaveAttribute(
+      'href',
+      '/tickets',
+    );
+    expect(await within(crumbs).findByText('T-0004')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    for (const link of screen.getAllByRole('link', {name: 'Main St Diner'})) {
+      expect(link).toHaveAttribute('href', '/stores/1');
+    }
+  });
+
+  it('flags an overdue ticket and shows its deadline in red, with a re-inspection still due', async () => {
+    openTicket(inspector, {
+      ...ticket(
+        'reinspection_scheduled',
+        [],
+        [
+          {
+            id: 1,
+            scheduledFor: '2026-10-25',
+            outcome: 'pending',
+            createdAt: '2026-10-02T15:00:00Z',
+            visit: null,
+          },
+        ],
+      ),
+      overdue: true,
+    });
+    const flags = within(
+      await screen.findByRole('list', {name: 'Ticket status'}),
+    );
+    expect(flags.getByText('Overdue')).toBeInTheDocument();
+    expect(flags.getByText('Re-inspection scheduled')).toBeInTheDocument();
+    expect(screen.getByText('Deadline', {selector: 'li'})).toHaveTextContent(
+      /^Deadline Oct 20(, 2026)?, overdue$/,
+    );
+    expect(
+      screen.getByText('Re-inspection', {selector: 'li'}),
+    ).toHaveTextContent(/^Re-inspection Oct 25(, 2026)?$/);
+  });
+
   it("shows the server's message when the ticket can't be opened (AC 13.3)", async () => {
     openTicket(owner, ticket('open'), {
       '/api/tickets/4': Response.json({error: 'Access denied'}, {status: 403}),
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Access denied');
     expect(screen.queryByText('Raw chicken stored above salad')).toBeNull();
-    expect(screen.queryByRole('heading', {name: 'Timeline'})).toBeNull();
+    expect(screen.queryByRole('region', {name: 'Timeline'})).toBeNull();
   });
 });
 
@@ -558,7 +610,7 @@ describe('ticket timeline (story 13)', () => {
       inspector,
       ticket('resolved', [scheduledFix, approvedFix], [failed]),
     );
-    await screen.findByRole('heading', {name: 'Timeline'});
+    await screen.findByRole('region', {name: 'Timeline'});
     expect(timeline()).toEqual([
       'Finding',
       'Fix 1',
@@ -601,7 +653,7 @@ describe('ticket timeline (story 13)', () => {
         ],
       ),
     );
-    await screen.findByRole('heading', {name: 'Timeline'});
+    await screen.findByRole('region', {name: 'Timeline'});
     expect(timeline()).toEqual(['Finding', 'Fix 1', 'Re-inspection 1']);
     const reinspection = screen.getByRole('group', {name: 'Re-inspection 1'});
     expect(reinspection).toHaveTextContent('Re-inspection due');
@@ -622,7 +674,7 @@ describe('ticket timeline (story 13)', () => {
         ],
       ),
     );
-    await screen.findByRole('heading', {name: 'Timeline'});
+    await screen.findByRole('region', {name: 'Timeline'});
     expect(timeline()).toEqual(['Finding', 'Fix 1', 'Re-inspection 1']);
     expect(
       screen.getByRole('group', {name: 'Re-inspection 1'}),
@@ -646,7 +698,7 @@ describe('ticket timeline (story 13)', () => {
         ],
       ),
     );
-    await screen.findByRole('heading', {name: 'Timeline'});
+    await screen.findByRole('region', {name: 'Timeline'});
     expect(timeline()).toEqual([
       'Finding',
       'Fix 1',
@@ -662,7 +714,7 @@ describe('ticket timeline (story 13)', () => {
         name: 'Raw chicken stored above salad',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', {name: 'Timeline'})).toBeInTheDocument();
+    expect(screen.getByRole('region', {name: 'Timeline'})).toBeInTheDocument();
     expect(timeline()).toEqual(['Finding']);
     expect(screen.getByRole('group', {name: 'Finding'})).toHaveTextContent(
       'Finding recorded',
@@ -682,7 +734,7 @@ describe('ticket timeline (story 13)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Ticket not found',
     );
-    expect(screen.queryByRole('heading', {name: 'Timeline'})).toBeNull();
+    expect(screen.queryByRole('region', {name: 'Timeline'})).toBeNull();
   });
 });
 

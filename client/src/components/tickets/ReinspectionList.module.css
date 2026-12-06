@@ -1,0 +1,82 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item + .item {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+/* The finding on the left and Passed and Failed on the right; on phones the
+   buttons go under it, side by side. */
+.row {
+  display: grid;
+  gap: 10px 16px;
+  padding: 12px var(--mantine-spacing-md);
+}
+
+@media (min-width: 48em) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+.text {
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.line > :first-child {
+  flex: none;
+  position: relative;
+  top: -1px;
+}
+
+.description {
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 4px;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 42px tall so the record number is easy to tap (AC 21.2). */
+.record {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  margin: -12px 0;
+  color: var(--wt-color-primary);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 48em) {
+  .buttons {
+    grid-template-columns: repeat(2, 7.5rem);
+  }
+}
+
+.error {
+  grid-column: 1 / -1;
+}

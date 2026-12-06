@@ -1,10 +1,12 @@
-import {Alert, Button, FileInput, Stack, Textarea} from '@mantine/core';
+import {Button, FileInput, Textarea} from '@mantine/core';
 import {useForm} from '@mantine/form';
-import {IconAlertCircle, IconPhoto} from '@tabler/icons-react';
+import {IconPhoto} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiUpload} from '../../api';
 import {resizeImage} from '../../lib/resizeImage';
 import type {TicketDetail} from '../../types';
+import {Callout} from '../ui/Callout';
+import classes from './TicketPanel.module.css';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png'];
 const CLEAR_BUTTON_SIZE = {width: 42, height: 42, minWidth: 42, minHeight: 42};
@@ -60,7 +62,7 @@ export function SubmitFixForm({
 
   return (
     <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
-      <Stack>
+      <div className={classes.body}>
         <Textarea
           label="What did you fix?"
           description="Describe how the issue was corrected."
@@ -86,19 +88,13 @@ export function SubmitFixForm({
           withAsterisk
           {...form.getInputProps('photo')}
         />
-        {error && (
-          <Alert
-            color="red"
-            variant="light"
-            icon={<IconAlertCircle size={18} />}
-          >
-            {error}
-          </Alert>
-        )}
-        <Button type="submit" loading={busy}>
-          Submit fix
-        </Button>
-      </Stack>
+        {error && <Callout tone="bad">{error}</Callout>}
+        <div className={classes.actions}>
+          <Button type="submit" loading={busy}>
+            Submit fix
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }

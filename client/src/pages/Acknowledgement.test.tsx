@@ -1,4 +1,4 @@
-import {fireEvent, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
 import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
@@ -55,9 +55,10 @@ function sentTo(fetch: ReturnType<typeof stubApi>, path: string) {
   );
 }
 
-/** The badge next to the status, not the timeline title. */
+/** The label next to the status, not the timeline title. */
 function badge(text: string) {
-  return screen.queryByText(text, {selector: '.mantine-Badge-label'});
+  const flags = screen.queryByRole('list', {name: 'Ticket status'});
+  return flags && within(flags).queryByText(text);
 }
 
 describe('acknowledge a finding (story 26)', () => {

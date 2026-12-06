@@ -236,7 +236,12 @@ describe('TicketsPage (story 8)', () => {
       }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', {name: 'Back to tickets'}));
+    fireEvent.click(
+      within(screen.getByRole('navigation', {name: 'Breadcrumb'})).getByRole(
+        'link',
+        {name: 'Tickets'},
+      ),
+    );
     await waitFor(() => expect(screen.getByText('3 tickets')).toBeVisible());
   });
 });

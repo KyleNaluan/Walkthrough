@@ -1,17 +1,12 @@
-import {Alert, Box, Group, SimpleGrid, Text} from '@mantine/core';
-import {
-  IconArrowBackUp,
-  IconCircleCheck,
-  IconHourglass,
-} from '@tabler/icons-react';
+import {IconCircleCheck, IconHourglass} from '@tabler/icons-react';
 import {useState} from 'react';
-import {useParams} from 'react-router';
+import {Link, useParams} from 'react-router';
 import {apiGet} from '../api';
 import {useAuth} from '../auth/useAuth';
 import {Photo} from '../components/Photo';
 import {
   AcknowledgeFinding,
-  AcknowledgementBadge,
+  AcknowledgementItem,
 } from '../components/tickets/Acknowledgement';
 import {
   DeadlineExtension,
@@ -25,41 +20,21 @@ import {
 import {ReviewForm} from '../components/tickets/ReviewForm';
 import {SubmitFixForm} from '../components/tickets/SubmitFixForm';
 import {TicketTimeline} from '../components/tickets/TicketTimeline';
-import {
-  OverdueBadge,
-  SeverityBadge,
-  StatusBadge,
-} from '../components/ui/Badges';
-import {BackLink} from '../components/ui/BackLink';
-import {LoadFailed, Loading} from '../components/ui/LoadState';
-import {PageHeader} from '../components/ui/PageHeader';
-import {Section} from '../components/ui/Section';
+import {Crumbs} from '../components/ui/Crumbs';
+import {Dl} from '../components/ui/Dl';
+import {Facts} from '../components/ui/Facts';
+import {Flag} from '../components/ui/Flag';
+import {Notice} from '../components/ui/Notice';
+import {PageTitle} from '../components/ui/PageTitle';
+import {Panel} from '../components/ui/Panel';
+import {SkeletonRows} from '../components/ui/SkeletonRows';
+import {SeverityLabel} from '../components/ui/Tag';
 import {pendingExtension} from '../lib/extensions';
-import {formatDate, formatDateTime} from '../lib/format';
+import {formatDate, formatShortDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
-import {recordNumber} from '../status';
+import {TICKET_STATUS, recordNumber} from '../status';
 import type {TicketDetail} from '../types';
-
-function Field({
-  label,
-  children,
-  mono = false,
-}: {
-  label: string;
-  children: string;
-  mono?: boolean;
-}) {
-  return (
-    <div>
-      <Text fz="xs" tt="uppercase" c="dimmed" fw={600} lts={0.5}>
-        {label}
-      </Text>
-      <Text ff={mono ? 'monospace' : undefined} fz={mono ? 'sm' : undefined}>
-        {children}
-      </Text>
-    </div>
-  );
-}
+import classes from './TicketDetailPage.module.css';
 
 /** What an owner sees in place of the fix form when none can be sent. */
 const OWNER_NOTE: Partial<Record<TicketDetail['status'], string>> = {
@@ -71,6 +46,129 @@ const OWNER_NOTE: Partial<Record<TicketDetail['status'], string>> = {
 /** Where an inspector records a scheduled re-inspection (story 12). */
 const INSPECTOR_NOTE =
   'Start an inspection of this store to record the re-inspection result.';
+
+/**
+ * The top of the page: severity, status and flags, the finding, its store
+ * and record number, and a strip with the deadline and when it was recorded.
+ */
+function TicketHeader({ticket}: {ticket: TicketDetail}) {
+  const {user} = useAuth();
+  const record = recordNumber('T', ticket.id);
+  const reinspection = ticket.reinspections.find(
+    (visit) => visit.outcome === 'pending',
+  );
+  return (
+    <Panel>
+      <div className={classes.head}>
+        <ul className={classes.flags} aria-label="Ticket status">
+          <li>
+            <SeverityLabel severity={ticket.severity} />
+          </li>
+          <li className={classes.status}>
+            {TICKET_STATUS[ticket.status].label}
+          </li>
+          {ticket.overdue && (
+            <li>
+              <Flag>Overdue</Flag>
+            </li>
+          )}
+          {pendingExtension(ticket) && (
+            <li>
+              <ExtensionBadge />
+            </li>
+          )}
+          <AcknowledgementItem
+            ticket={ticket}
+            forInspector={user?.role === 'inspector'}
+          />
+        </ul>
+        <h1 className={classes.title}>{ticket.description}</h1>
+        <p className={classes.sub}>
+          <Link to={`/stores/${ticket.store.id}`} className={classes.store}>
+            {ticket.store.name}
+          </Link>{' '}
+          · <span className={classes.mono}>{record}</span>
+        </p>
+      </div>
+      <div className={classes.strip}>
+        <Facts
+          items={[
+            ticket.overdue ? (
+              <>
+                Deadline{' '}
+                <span className={classes.red}>
+                  {formatShortDate(ticket.deadline)}, overdue
+                </span>
+              </>
+            ) : (
+              <>
+                Deadline <b>{formatShortDate(ticket.deadline)}</b>
+              </>
+            ),
+            reinspection && (
+              <>
+                Re-inspection{' '}
+                <b>{formatShortDate(reinspection.scheduledFor)}</b>
+              </>
+            ),
+            <>
+              Recorded <b>{formatShortDate(ticket.recordedAt)}</b>
+            </>,
+          ]}
+        />
+      </div>
+    </Panel>
+  );
+}
+
+/** The finding as recorded: store, deadline, times and its photo. */
+function FindingPanel({ticket}: {ticket: TicketDetail}) {
+  return (
+    <Panel title="Finding">
+      <Dl
+        rows={[
+          [
+            'Store',
+            <Link
+              key="store"
+              to={`/stores/${ticket.store.id}`}
+              className={classes.store}
+            >
+              {ticket.store.name}
+            </Link>,
+          ],
+          [
+            'Deadline',
+            <span
+              key="deadline"
+              className={ticket.overdue ? classes.red : undefined}
+            >
+              {formatDate(ticket.deadline)}
+            </span>,
+          ],
+          ['Recorded', formatDate(ticket.recordedAt)],
+          [
+            'Inspection',
+            <span key="inspection" className={classes.mono}>
+              {recordNumber('INS', ticket.inspectionId)}
+            </span>,
+          ],
+        ]}
+      />
+      <div className={classes.findingFoot}>
+        <EditedNote ticket={ticket} />
+        <Photo
+          alt="Photo of the finding"
+          src={() =>
+            apiGet<{url: string}>(`/api/tickets/${ticket.id}/photo`).then(
+              (res) => res.url,
+            )
+          }
+        />
+      </div>
+    </Panel>
+  );
+}
 
 function Ticket({
   ticket,
@@ -95,21 +193,7 @@ function Ticket({
 
   return (
     <>
-      <PageHeader
-        eyebrow={`${recordNumber('T', ticket.id)} · ${ticket.store.name}`}
-        title={ticket.description}
-      />
-      <Group gap="xs" mb="md">
-        <StatusBadge status={ticket.status} />
-        <SeverityBadge severity={ticket.severity} />
-        {ticket.overdue && <OverdueBadge />}
-        {pendingExtension(ticket) && <ExtensionBadge />}
-        <AcknowledgementBadge
-          ticket={ticket}
-          forInspector={user?.role === 'inspector'}
-        />
-      </Group>
-
+      <TicketHeader ticket={ticket} />
       <WithdrawnNotice ticket={ticket} />
       {isOwner && <AcknowledgeFinding ticket={ticket} onChange={onChange} />}
 
@@ -117,76 +201,60 @@ function Ticket({
       {ticket.status === 'changes_requested' &&
         latestReview?.decision === 'changes_requested' &&
         latestReview.comment && (
-          <Alert
-            color="red"
-            variant="light"
-            mb="md"
-            icon={<IconArrowBackUp size={18} />}
+          <Notice
+            tone="bad"
             title={`Changes requested by ${latestReview.reviewerName}`}
           >
             {latestReview.comment}
-          </Alert>
+          </Notice>
         )}
 
-      <Section title="Finding">
-        <SimpleGrid cols={{base: 1, xs: 2}} spacing="sm">
-          <Field label="Deadline" mono>
-            {formatDate(ticket.deadline)}
-          </Field>
-          <Field label="Recorded" mono>
-            {formatDateTime(ticket.recordedAt)}
-          </Field>
-        </SimpleGrid>
-        <EditedNote ticket={ticket} />
-        <Box maw={360}>
-          <Photo
-            alt="Photo of the finding"
-            src={() =>
-              apiGet<{url: string}>(`/api/tickets/${ticket.id}/photo`).then(
-                (res) => res.url,
-              )
-            }
-          />
-        </Box>
-      </Section>
+      {/* On phones the finding comes first; on a desktop it is the side
+          column beside the timeline and the next step. */}
+      <div className={classes.grid}>
+        <div className={classes.side}>
+          <FindingPanel ticket={ticket} />
+        </div>
+        <div className={classes.main}>
+          <TicketTimeline ticket={ticket} />
 
-      <Section title="Timeline">
-        <TicketTimeline ticket={ticket} />
-      </Section>
-
-      {canSubmitFix && (
-        <Section
-          title={
-            ticket.status === 'changes_requested'
-              ? 'Submit another fix'
-              : 'Submit a fix'
-          }
-        >
-          <SubmitFixForm ticketId={ticket.id} onSubmitted={onChange} />
-        </Section>
-      )}
-      {note && (
-        <Group gap={8} c="dimmed" mb="md">
-          {ticket.status === 'resolved' ? (
-            <IconCircleCheck size={18} />
-          ) : (
-            <IconHourglass size={18} />
+          {canSubmitFix && (
+            <Panel
+              title={
+                ticket.status === 'changes_requested'
+                  ? 'Submit another fix'
+                  : 'Submit a fix'
+              }
+            >
+              <SubmitFixForm ticketId={ticket.id} onSubmitted={onChange} />
+            </Panel>
           )}
-          <Text fz="sm">{note}</Text>
-        </Group>
-      )}
+          {note && (
+            <Panel>
+              <p className={classes.note}>
+                {ticket.status === 'resolved' ? (
+                  <IconCircleCheck size={18} aria-hidden />
+                ) : (
+                  <IconHourglass size={18} aria-hidden />
+                )}
+                {note}
+              </p>
+            </Panel>
+          )}
 
-      {canReview && (
-        <Section title="Review the latest fix">
-          <ReviewForm ticketId={ticket.id} onReviewed={onChange} />
-        </Section>
-      )}
+          {canReview && (
+            <Panel title="Review the latest fix">
+              <ReviewForm ticketId={ticket.id} onReviewed={onChange} />
+            </Panel>
+          )}
 
-      <DeadlineExtension ticket={ticket} onChange={onChange} />
+          <DeadlineExtension ticket={ticket} onChange={onChange} />
 
-      {user?.role === 'inspector' && (
-        <ManageFinding ticket={ticket} onChange={onChange} />
-      )}
+          {user?.role === 'inspector' && (
+            <ManageFinding ticket={ticket} onChange={onChange} />
+          )}
+        </div>
+      </div>
     </>
   );
 }
@@ -213,16 +281,25 @@ export function TicketDetailPage() {
         : null;
 
   return (
-    <>
-      <BackLink to="/tickets" label="Back to tickets" />
-      {!ticket && loaded.status === 'loading' && <Loading />}
+    <div data-width="wide">
+      <Crumbs
+        items={[
+          {label: 'Tickets', to: '/tickets'},
+          {label: ticket ? recordNumber('T', ticket.id) : 'Ticket'},
+        ]}
+      />
+      {!ticket && loaded.status === 'loading' && (
+        <Panel>
+          <SkeletonRows rows={2} />
+        </Panel>
+      )}
       {!ticket && loaded.status === 'error' && (
         <>
-          <PageHeader title="Ticket" />
-          <LoadFailed message={loaded.error.message} />
+          <PageTitle title="Ticket" />
+          <Notice tone="bad" title={loaded.error.message} />
         </>
       )}
       {ticket && <Ticket ticket={ticket} onChange={setUpdated} />}
-    </>
+    </div>
   );
 }

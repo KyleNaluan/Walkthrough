@@ -4,6 +4,7 @@ import {useState} from 'react';
 import {ApiError, apiGet, apiPost} from '../api';
 import type {InspectionDetail} from '../types';
 import classes from './CompleteInspection.module.css';
+import {Callout} from './ui/Callout';
 import {Panel} from './ui/Panel';
 
 const FINDING_FIRST = 'Choose a finding for each failed item first';
@@ -60,11 +61,7 @@ export function CompleteInspection({
           <IconInfoCircle size={16} aria-hidden />
           Once completed, answers and findings can't be changed.
         </p>
-        {message && (
-          <p role="alert" className={classes.error}>
-            {message}
-          </p>
-        )}
+        {message && <Callout tone="bad">{message}</Callout>}
         <div className={classes.actions}>
           <Button
             leftSection={<IconCircleCheck size={18} />}

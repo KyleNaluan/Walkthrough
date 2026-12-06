@@ -8,6 +8,7 @@ import {resizeImage} from '../lib/resizeImage';
 import {parseDate, today} from '../lib/today';
 import {SEVERITY} from '../status';
 import type {Severity, Ticket} from '../types';
+import {Callout} from './ui/Callout';
 import classes from './FindingForm.module.css';
 
 // The server's limit; Vercel refuses a body over about 4.5 MB on its own.
@@ -128,11 +129,7 @@ export function FindingForm({
           {...form.getInputProps('photo')}
         />
       </div>
-      {error && (
-        <p role="alert" className={classes.error}>
-          {error}
-        </p>
-      )}
+      {error && <Callout tone="bad">{error}</Callout>}
       <div className={classes.actions}>
         <Button type="submit" loading={busy}>
           Save finding

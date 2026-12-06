@@ -1,8 +1,7 @@
-import {Alert, Button, SimpleGrid, Stack, Textarea} from '@mantine/core';
+import {Button, Textarea} from '@mantine/core';
 import {DateInput} from '@mantine/dates';
 import {useForm} from '@mantine/form';
 import {
-  IconAlertCircle,
   IconCheck,
   IconArrowBackUp,
   IconCalendarEvent,
@@ -11,6 +10,8 @@ import {useState} from 'react';
 import {ApiError, apiPost} from '../../api';
 import {parseDate, today} from '../../lib/today';
 import type {ReviewDecision, TicketDetail} from '../../types';
+import {Callout} from '../ui/Callout';
+import classes from './TicketPanel.module.css';
 
 const COMMENT_REQUIRED = 'A comment is required to request changes';
 const DATE_REQUIRED = 'A re-inspection date is required';
@@ -84,7 +85,7 @@ export function ReviewForm({
       }}
       noValidate
     >
-      <Stack>
+      <div className={classes.body}>
         <Textarea
           label="Comment"
           description="Required when requesting changes. Tell the owner what still needs to be done."
@@ -92,17 +93,8 @@ export function ReviewForm({
           minRows={3}
           {...form.getInputProps('comment')}
         />
-        {error && (
-          <Alert
-            color="red"
-            variant="light"
-            icon={<IconAlertCircle size={18} />}
-          >
-            {error}
-          </Alert>
-        )}
-        {/* Side by side when there is room; stacked on narrow phones. */}
-        <SimpleGrid cols={{base: 1, xs: 2}} spacing="sm">
+        {error && <Callout tone="bad">{error}</Callout>}
+        <div className={classes.pair}>
           <Button
             type="submit"
             color="green"
@@ -122,33 +114,35 @@ export function ReviewForm({
           >
             Request changes
           </Button>
-        </SimpleGrid>
-        <DateInput
-          label="Re-inspection date"
-          description="Required when scheduling a re-inspection."
-          valueFormat="YYYY-MM-DD"
-          placeholder="YYYY-MM-DD"
-          dateParser={parseDate}
-          minDate={today()}
-          {...form.getInputProps('scheduledFor')}
-          // Enter here schedules; it must not submit the form as an approval.
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            void review('reinspection_scheduled');
-          }}
-        />
-        <Button
-          color="grape"
-          variant="outline"
-          leftSection={<IconCalendarEvent size={18} />}
-          loading={busy === 'reinspection_scheduled'}
-          disabled={busy !== null}
-          onClick={() => void review('reinspection_scheduled')}
-        >
-          Schedule re-inspection
-        </Button>
-      </Stack>
+        </div>
+        {/* Scheduling sits apart from Approve and Request changes. */}
+        <div className={classes.schedule}>
+          <DateInput
+            label="Re-inspection date"
+            description="Required when scheduling a re-inspection."
+            valueFormat="YYYY-MM-DD"
+            placeholder="YYYY-MM-DD"
+            dateParser={parseDate}
+            minDate={today()}
+            {...form.getInputProps('scheduledFor')}
+            // Enter here schedules; it must not submit the form as an approval.
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              void review('reinspection_scheduled');
+            }}
+          />
+          <Button
+            variant="default"
+            leftSection={<IconCalendarEvent size={18} />}
+            loading={busy === 'reinspection_scheduled'}
+            disabled={busy !== null}
+            onClick={() => void review('reinspection_scheduled')}
+          >
+            Schedule re-inspection
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }

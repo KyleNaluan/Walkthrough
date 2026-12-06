@@ -17,16 +17,6 @@
   flex: none;
 }
 
-.error {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--wt-radius-control);
-  background: var(--wt-color-red-tint);
-  box-shadow: inset 3px 0 0 var(--wt-color-red);
-  color: var(--wt-color-red);
-  font-size: var(--wt-font-size-small);
-}
-
 .actions {
   display: flex;
   flex-direction: column;

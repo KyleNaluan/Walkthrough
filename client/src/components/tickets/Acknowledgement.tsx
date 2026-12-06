@@ -1,16 +1,21 @@
-import {Badge, Button, Group, Paper, Text} from '@mantine/core';
-import {IconAlertCircle, IconEye, IconEyeOff} from '@tabler/icons-react';
+import {Button} from '@mantine/core';
+import {IconEye} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiPost} from '../../api';
 import {isClosed} from '../../lib/closed';
 import {formatDate} from '../../lib/format';
 import type {TicketDetail} from '../../types';
+import {Callout} from '../ui/Callout';
+import {Panel} from '../ui/Panel';
+import {Tag} from '../ui/Tag';
+import classes from './TicketPanel.module.css';
 
 /**
- * Whether the owner has seen the finding, next to the status (AC 26.4).
- * Inspectors see both states; owners see it once they have acknowledged.
+ * Whether the owner has seen the finding, as an item in the list of labels
+ * next to the status (AC 26.4). Inspectors see both states; owners see it
+ * once they have acknowledged, and a closed ticket shows only "Acknowledged".
  */
-export function AcknowledgementBadge({
+export function AcknowledgementItem({
   ticket,
   forInspector,
 }: {
@@ -19,20 +24,16 @@ export function AcknowledgementBadge({
 }) {
   if (ticket.acknowledgement) {
     return (
-      <Badge color="teal" variant="outline" leftSection={<IconEye size={12} />}>
-        Acknowledged
-      </Badge>
+      <li>
+        <Tag tone="pass">Acknowledged</Tag>
+      </li>
     );
   }
   if (!forInspector || isClosed(ticket.status)) return null;
   return (
-    <Badge
-      color="gray"
-      variant="outline"
-      leftSection={<IconEyeOff size={12} />}
-    >
-      Not acknowledged yet
-    </Badge>
+    <li>
+      <Tag tone="neutral">Not acknowledged yet</Tag>
+    </li>
   );
 }
 
@@ -69,27 +70,26 @@ export function AcknowledgeFinding({
     }
   }
 
-  // A Paper, not an Alert: this is a prompt, and Alert would announce
-  // itself as an error to screen readers (role="alert").
+  // A plain panel, not an alert: this is a prompt, and an alert would
+  // announce itself as an error to screen readers.
   return (
-    <Paper withBorder p="md" mb="md" radius="md">
-      <Group gap="xs" mb={4}>
-        <IconEye size={18} />
-        <Text fw={600}>Have you seen this finding?</Text>
-      </Group>
-      <Text fz="sm" mb="sm">
-        Let the inspector know you have seen it. The deadline is{' '}
-        {formatDate(ticket.deadline)}.
-      </Text>
-      <Button onClick={() => void acknowledge()} loading={busy}>
-        Acknowledge finding
-      </Button>
-      {error && (
-        <Group gap={6} mt="sm" c="red" role="alert">
-          <IconAlertCircle size={16} />
-          <Text fz="sm">{error}</Text>
-        </Group>
-      )}
-    </Paper>
+    <Panel>
+      <div className={classes.notice} data-tone="ask">
+        <IconEye size={20} aria-hidden />
+        <div className={classes.noticeBody}>
+          <p className={classes.lead}>Have you seen this finding?</p>
+          <p className={classes.text}>
+            Let the inspector know you have seen it. The deadline is{' '}
+            {formatDate(ticket.deadline)}.
+          </p>
+          <div className={classes.actions}>
+            <Button onClick={() => void acknowledge()} loading={busy}>
+              Acknowledge finding
+            </Button>
+          </div>
+          {error && <Callout tone="bad">{error}</Callout>}
+        </div>
+      </div>
+    </Panel>
   );
 }

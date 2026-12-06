@@ -1,4 +1,4 @@
-import {fireEvent, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
 import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
@@ -182,7 +182,9 @@ describe('edit or withdraw a finding (story 30)', () => {
       reason: 'Recorded at the wrong store',
     });
     expect(
-      screen.getByText('Withdrawn', {selector: '.mantine-Badge-label'}),
+      within(screen.getByRole('list', {name: 'Ticket status'})).getByText(
+        'Withdrawn',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText('Change this finding')).toBeNull();
   });

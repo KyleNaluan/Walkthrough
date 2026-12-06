@@ -90,9 +90,23 @@ function sendRequest() {
 
 /** The timeline's entries, oldest first. */
 function timeline() {
-  return screen
-    .getAllByRole('group')
-    .filter((group) => group.closest('.mantine-Timeline-root'));
+  return within(screen.getByRole('region', {name: 'Timeline'})).getAllByRole(
+    'group',
+  );
+}
+
+/**
+ * The owner's note that their request waits for an inspector. It is a
+ * status, not an alert: nothing has gone wrong.
+ */
+async function pendingNote() {
+  const title = await screen.findByText(/^Extension to .* requested$/);
+  return title.closest('[role="status"]');
+}
+
+/** The labels next to the status, such as "Extension requested". */
+function flags() {
+  return within(screen.getByRole('list', {name: 'Ticket status'}));
 }
 
 describe('request a deadline extension (story 17)', () => {
@@ -103,16 +117,14 @@ describe('request a deadline extension (story 17)', () => {
     await fillRequest('2099-02-01', '  Parts are on back order  ');
     sendRequest();
 
-    const pending = await screen.findByRole('alert');
+    const pending = await pendingNote();
     expect(pending).toHaveTextContent('Extension to Feb 1, 2099 requested');
     expect(pending).toHaveTextContent('Waiting for an inspector to decide');
     expect(JSON.parse(sent(fetch, REQUEST_PATH)!.body as string)).toEqual({
       deadline: '2099-02-01',
       reason: 'Parts are on back order',
     });
-    expect(
-      screen.getByText('Extension requested', {selector: 'span *, span'}),
-    ).toBeInTheDocument();
+    expect(flags().getByText('Extension requested')).toBeInTheDocument();
     const entry = screen.getByRole('group', {name: 'Extension request 1'});
     expect(entry).toHaveTextContent('Extension requested');
     expect(entry).toHaveTextContent('From Jan 10, 2099 to Feb 1, 2099');
@@ -138,8 +150,8 @@ describe('request a deadline extension (story 17)', () => {
 
   it('shows an owner the pending request when they open the ticket (AC 17.1)', async () => {
     openTicket(owner, ticket('open', [pendingRequest]));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Extension to Feb 1, 2099 requested',
+    expect(await pendingNote()).toHaveTextContent(
+      'Waiting for an inspector to decide',
     );
     expect(
       screen.getByRole('group', {name: 'Extension request 1'}),
@@ -214,7 +226,7 @@ describe('request a deadline extension (story 17)', () => {
 
   it('offers no second request while one is pending (AC 17.4)', async () => {
     openTicket(owner, ticket('open', [pendingRequest]));
-    await screen.findByRole('alert');
+    await pendingNote();
     expect(
       screen.queryByRole('button', {name: 'Request a later deadline'}),
     ).toBeNull();
@@ -252,9 +264,7 @@ describe('request a deadline extension (story 17)', () => {
       'Closed without a decision when the ticket was resolved',
     );
     expect(entry).not.toHaveTextContent('Waiting for a decision');
-    expect(
-      screen.queryByText('Extension requested', {selector: 'span *, span'}),
-    ).toBeNull();
+    expect(flags().queryByText('Extension requested')).toBeNull();
     expect(screen.queryByText('Deadline extension')).toBeNull();
   });
 
@@ -262,9 +272,7 @@ describe('request a deadline extension (story 17)', () => {
     // The database closes it on resolve; the page doesn't rely on that alone.
     openTicket(owner, ticket('resolved', [pendingRequest]));
     await screen.findByRole('group', {name: 'Extension request 1'});
-    expect(
-      screen.queryByText('Extension requested', {selector: 'span *, span'}),
-    ).toBeNull();
+    expect(flags().queryByText('Extension requested')).toBeNull();
     expect(screen.queryByText(/Extension to .* requested/)).toBeNull();
   });
 
@@ -306,7 +314,7 @@ const DECISION_PATH = '/api/tickets/4/extension-requests/40/decision';
 
 /** The date in the ticket's Deadline field. */
 function deadlineShown() {
-  return screen.getByText('Deadline', {exact: true}).nextElementSibling
+  return screen.getByText('Deadline', {selector: 'dt'}).nextElementSibling
     ?.textContent;
 }
 const DENY_COMMENT = 'A comment is required to deny a request';
@@ -358,9 +366,7 @@ describe('decide an extension request (story 18)', () => {
     });
     expect(deadlineShown()).toBe('Feb 1, 2099');
     expect(screen.queryByText('Overdue')).toBeNull();
-    expect(
-      screen.queryByText('Extension requested', {selector: 'span'}),
-    ).toBeNull();
+    expect(flags().queryByText('Extension requested')).toBeNull();
     expect(
       screen.queryByRole('button', {name: 'Approve extension'}),
     ).toBeNull();
@@ -510,7 +516,7 @@ describe('decide an extension request (story 18)', () => {
 
   it('offers a store owner no way to approve or deny (AC 18.5)', async () => {
     openTicket(owner, ticket('open', [pendingRequest]));
-    await screen.findByRole('alert');
+    await pendingNote();
     expect(
       screen.queryByRole('button', {name: 'Approve extension'}),
     ).toBeNull();
