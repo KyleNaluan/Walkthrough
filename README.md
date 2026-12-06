@@ -59,11 +59,16 @@ npm run dev                          # client :5173 + API :3001
 | ------------------------------------ | ------------------------------------------------------------------- |
 | `npm run dev`                        | Client and API with hot reload                                      |
 | `npm test`                           | Server tests (Vitest + SuperTest), then client tests (Vitest + RTL) |
-| `npm run lint` / `npm run typecheck` | ESLint / `tsc` across client, server and api                        |
+| `npm run lint` / `npm run typecheck` | ESLint / `tsc` across client, server, api and e2e                   |
 | `npm run format`                     | Prettier write (CI runs `format:check`)                             |
 | `npm run build`                      | Production build of the client into `client/dist`                   |
+| `npm run e2e`                        | Playwright browser tests in `e2e/` (see below)                      |
 
 Add a dependency to one workspace with `npm i <pkg> -w client` (or `-w server`). If npm 10 fails with `Cannot read properties of null (reading 'edgesOut')`, run the same command with `npx npm@11`.
+
+### E2E tests
+
+The Playwright specs in `e2e/` run the real client in Chromium and answer every `/api` request themselves, so they need no server, database or `.env`. Once per machine, install the browser with `npx playwright install chromium`. Then `npm run e2e` starts the Vite client on port 5173, or reuses one that is already running, and runs the specs. Use `npx playwright test --ui` to watch them run or step through one.
 
 ## Environment variables and secrets
 
