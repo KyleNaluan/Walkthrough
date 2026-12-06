@@ -1,5 +1,4 @@
 import {AppShell, Button, UnstyledButton} from '@mantine/core';
-import {useMediaQuery} from '@mantine/hooks';
 import {
   IconBell,
   IconBuildingStore,
@@ -12,6 +11,7 @@ import {
 } from '@tabler/icons-react';
 import {Link, Outlet, useLocation} from 'react-router';
 import {useAuth} from '../auth/useAuth';
+import {useDesktop} from '../lib/useDesktop';
 import {
   notificationsLabel,
   unreadBadge,
@@ -22,9 +22,6 @@ import type {User} from '../types';
 import classes from './Layout.module.css';
 import {NotificationBell} from './NotificationBell';
 import {UserAvatar} from './UserAvatar';
-
-/** The width where the sidebar replaces the top bar and tab bar. */
-const DESKTOP = '(min-width: 62em)';
 
 interface NavItem {
   to: string;
@@ -177,9 +174,7 @@ function TabBar() {
  */
 export function Layout() {
   const {logout} = useAuth();
-  const desktop = useMediaQuery(DESKTOP, false, {
-    getInitialValueInEffect: false,
-  });
+  const desktop = useDesktop();
 
   return (
     <AppShell

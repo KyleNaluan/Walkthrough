@@ -170,8 +170,15 @@
   font-size: 0.75rem;
 }
 
-/* The page column. Pages keep today's width until their own slice. */
+/*
+ * The page column. Pages keep today's width until their own slice; a page
+ * marked data-width="wide" (the stores list) gets C2's 1200px column.
+ */
 .page {
   max-width: 760px;
   margin: 0 auto;
+}
+
+.page:has(> [data-width='wide']) {
+  max-width: 1200px;
 }
