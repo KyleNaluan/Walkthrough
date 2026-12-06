@@ -1,4 +1,4 @@
-import {fireEvent, screen} from '@testing-library/react';
+import {fireEvent, screen, within} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 import {readSession} from '../auth/session';
 import {AppRoutes} from '../routes';
@@ -88,6 +88,17 @@ describe('LoginPage', () => {
     expect(readSession()).toBeNull();
   });
 
+  it('marks Email and Password as required with an asterisk', () => {
+    renderWithAuth(<AppRoutes />, {route: '/login'});
+    for (const name of ['Email', 'Password']) {
+      const label = screen.getByText(new RegExp(`^${name}`), {
+        selector: 'label',
+      });
+      expect(label).toHaveAttribute('data-required', 'true');
+      expect(label).toHaveTextContent(`${name} *`);
+    }
+  });
+
   it('offers no way to sign up (AC 1.8)', () => {
     renderWithAuth(<AppRoutes />, {route: '/login'});
     const signUp = /sign ?up|register|create( an)? account/i;
@@ -148,6 +159,18 @@ describe('LoginPage', () => {
     expect(screen.queryByText(/Session expired/)).not.toBeInTheDocument();
   });
 
+  it('shows "Session expired" as a note, not as an error (AC 31.1)', async () => {
+    stubApi({
+      '/api/stores': Response.json({error: 'Not logged in'}, {status: 401}),
+    });
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
+    const message = await screen.findByText(
+      'Session expired, please log in again',
+    );
+    expect(message.closest('[role="status"]')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('hides "Session expired" once a login is tried, so only its error shows (AC 31.1)', async () => {
     stubApi({
       '/api/stores': Response.json({error: 'Not logged in'}, {status: 401}),
@@ -173,8 +196,13 @@ describe('LoginPage', () => {
 
   it('shows the not-found page for an unknown address', () => {
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/nowhere'});
+    const main = screen.getByRole('main');
     expect(
-      screen.getByRole('heading', {name: 'Page not found'}),
+      within(main).getByRole('heading', {name: 'Page not found'}),
     ).toBeInTheDocument();
+    expect(within(main).getByText('Error 404')).toBeInTheDocument();
+    expect(
+      within(main).getByRole('link', {name: 'Go to the start page'}),
+    ).toHaveAttribute('href', '/');
   });
 });

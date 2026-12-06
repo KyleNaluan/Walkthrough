@@ -115,7 +115,9 @@ describe('StoresPage', () => {
     expect(
       await screen.findByRole('heading', {name: 'Add store'}),
     ).toBeInTheDocument();
-    expect(await screen.findByLabelText(/^Owner/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('combobox', {name: /^Owner/}),
+    ).toBeInTheDocument();
   });
 
   it('shows Add store only to inspectors (AC 23.6)', async () => {

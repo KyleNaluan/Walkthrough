@@ -89,11 +89,12 @@ describe('theme tokens', () => {
     }
   });
 
-  it('puts the grey page, control borders and dim text into Mantine', () => {
+  it('puts the grey page, control borders, dim text and error red into Mantine', () => {
     expect(resolved.light).toMatchObject({
       '--mantine-color-body': tokens.color.page,
       '--mantine-color-default-border': tokens.color.control,
       '--mantine-color-dimmed': tokens.color.dim,
+      '--mantine-color-error': tokens.color.red,
     });
     expect(theme.black).toBe(tokens.color.ink);
   });

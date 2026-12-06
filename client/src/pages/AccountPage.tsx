@@ -17,7 +17,7 @@ export function AccountPage() {
   const {user} = useAuth();
   if (!user) return null;
   return (
-    <div className={classes.page}>
+    <div data-width="form">
       <PageTitle title="Account" />
       <Panel>
         <div className={classes.who}>

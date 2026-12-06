@@ -1,4 +1,4 @@
-import {fireEvent, screen} from '@testing-library/react';
+import {fireEvent, screen, within} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
 import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
@@ -65,6 +65,24 @@ describe('NewOwnerPage (story 22)', () => {
     expect(postedBody(fetch)).toEqual(validValues);
     // Cleared for the next owner.
     expect(screen.getByLabelText(/^First name/)).toHaveValue('');
+  });
+
+  it('groups the fields in Name and Sign-in panels, under a way back to stores', () => {
+    stubApi({});
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/owners/new'});
+    const name = screen.getByRole('region', {name: 'Name'});
+    expect(within(name).getByLabelText(/^First name/)).toBeInTheDocument();
+    expect(within(name).getByLabelText(/^Last name/)).toBeInTheDocument();
+    const signIn = screen.getByRole('region', {name: 'Sign-in'});
+    expect(within(signIn).getByLabelText(/^Email/)).toBeInTheDocument();
+    expect(
+      within(signIn).getByLabelText(/^Temporary password/),
+    ).toBeInTheDocument();
+    const crumbs = screen.getByRole('navigation', {name: 'Breadcrumb'});
+    expect(within(crumbs).getByRole('link', {name: 'Stores'})).toHaveAttribute(
+      'href',
+      '/stores',
+    );
   });
 
   it("marks the email with the server's message when it is taken (AC 22.2)", async () => {
@@ -156,7 +174,7 @@ describe('NewOwnerPage (story 22)', () => {
   it('shows a store owner "Access denied" and no form (AC 22.5)', () => {
     stubApi({});
     renderWithAuth(<AppRoutes />, {user: owner, route: '/owners/new'});
-    expect(screen.getByText('Access denied')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Access denied');
     expect(
       screen.queryByRole('button', {name: 'Create account'}),
     ).not.toBeInTheDocument();

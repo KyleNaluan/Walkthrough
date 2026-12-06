@@ -1,8 +1,10 @@
 import {
   createTheme,
+  Input,
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core';
+import classes from './theme.module.css';
 
 /**
  * The Walkthrough look: an official inspection record. Civic navy for the
@@ -108,6 +110,7 @@ export const theme = createTheme({
   },
   // Inputs and buttons are size "md" (42px tall) so they are easy to tap.
   components: {
+    Input: Input.extend({classNames: {input: classes.input}}),
     Button: {defaultProps: {size: 'md'}},
     TextInput: {defaultProps: {size: 'md'}},
     Textarea: {defaultProps: {size: 'md'}},
@@ -170,8 +173,9 @@ const tokenVariables: Record<string, string> = Object.fromEntries(
 );
 
 /**
- * Publishes the tokens, and points Mantine's page, border and dimmed colours
- * at them so every page picks up the grey page. Text is ink through `black`.
+ * Publishes the tokens, and points Mantine's page, border, dimmed and error
+ * colours at them so every page picks up the grey page and a field's error
+ * is the app's red. Text is ink through `black`.
  */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: tokenVariables,
@@ -179,6 +183,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     '--mantine-color-body': tokens.color.page,
     '--mantine-color-default-border': tokens.color.control,
     '--mantine-color-dimmed': tokens.color.dim,
+    '--mantine-color-error': tokens.color.red,
   },
   dark: {},
 });

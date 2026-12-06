@@ -1,12 +1,14 @@
-import {Alert, Button, PasswordInput, Stack, TextInput} from '@mantine/core';
+import {Button, PasswordInput, TextInput} from '@mantine/core';
 import {useForm} from '@mantine/form';
-import {IconAlertCircle, IconCircleCheck} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiPost} from '../api';
 import {useAuth} from '../auth/useAuth';
-import {LoadFailed} from '../components/ui/LoadState';
-import {PageHeader} from '../components/ui/PageHeader';
-import {Section} from '../components/ui/Section';
+import {Callout} from '../components/ui/Callout';
+import {Crumbs} from '../components/ui/Crumbs';
+import classes from '../components/ui/FormFields.module.css';
+import {Notice} from '../components/ui/Notice';
+import {PageTitle} from '../components/ui/PageTitle';
+import {Panel} from '../components/ui/Panel';
 import type {User} from '../types';
 
 const MIN_PASSWORD = 8;
@@ -51,7 +53,9 @@ export function NewOwnerPage() {
   });
 
   // The server refuses store owners too (AC 22.5); this just says so.
-  if (user?.role !== 'inspector') return <LoadFailed message="Access denied" />;
+  if (user?.role !== 'inspector') {
+    return <Notice tone="bad" title="Access denied" />;
+  }
 
   async function handleSubmit(values: OwnerValues) {
     setBusy(true);
@@ -77,22 +81,22 @@ export function NewOwnerPage() {
   }
 
   return (
-    <>
-      <PageHeader eyebrow="Store owners" title="Add owner" />
+    <div data-width="form">
+      <Crumbs
+        items={[{label: 'Stores', to: '/stores'}, {label: 'Add owner'}]}
+      />
+      <PageTitle title="Add owner" />
       {createdOwner && (
-        <Alert
-          color="green"
-          variant="light"
-          mb="md"
-          icon={<IconCircleCheck size={18} />}
+        <Notice
+          tone="ok"
           title={`Account created for ${createdOwner.firstName} ${createdOwner.lastName}`}
         >
           They can log in with {createdOwner.email} and the temporary password.
-        </Alert>
+        </Notice>
       )}
-      <Section title="New store owner account">
-        <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
-          <Stack>
+      <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
+        <Panel title="Name">
+          <div className={classes.fields} data-two>
             <TextInput
               label="First name"
               withAsterisk
@@ -105,6 +109,13 @@ export function NewOwnerPage() {
               autoComplete="off"
               {...form.getInputProps('lastName')}
             />
+          </div>
+        </Panel>
+        <Panel
+          title="Sign-in"
+          sub="The owner logs in with these, then sees their stores' inspections and findings."
+        >
+          <div className={classes.fields}>
             <TextInput
               label="Email"
               type="email"
@@ -119,21 +130,19 @@ export function NewOwnerPage() {
               autoComplete="new-password"
               {...form.getInputProps('password')}
             />
-            {error && (
-              <Alert
-                color="red"
-                variant="light"
-                icon={<IconAlertCircle size={18} />}
-              >
-                {error}
-              </Alert>
-            )}
-            <Button type="submit" loading={busy}>
-              Create account
-            </Button>
-          </Stack>
-        </form>
-      </Section>
-    </>
+          </div>
+        </Panel>
+        {error && (
+          <div className={classes.error}>
+            <Callout tone="bad">{error}</Callout>
+          </div>
+        )}
+        <div className={classes.actions}>
+          <Button type="submit" loading={busy}>
+            Create account
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 }
