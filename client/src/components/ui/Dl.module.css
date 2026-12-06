@@ -1,0 +1,35 @@
+.dl {
+  margin: 0;
+  font-size: var(--wt-font-size-small);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px var(--mantine-spacing-md);
+}
+
+.row + .row {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.label {
+  color: var(--wt-color-dim);
+}
+
+.value {
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Long values such as email addresses: the label goes above on phones. */
+@media (max-width: 47.99em) {
+  .dl[data-stack] .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

@@ -1,0 +1,15 @@
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px var(--mantine-spacing-md);
+}
+
+.row + .row {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.row > :first-child {
+  grid-row: span 2;
+}

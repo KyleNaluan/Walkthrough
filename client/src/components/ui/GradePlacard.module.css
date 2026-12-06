@@ -1,0 +1,44 @@
+/* A solid square with a white letter, or a drawn dash when not graded. */
+.placard {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  border-radius: var(--wt-radius-control);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.placard[data-small] {
+  border-radius: 3px;
+}
+
+.placard[data-grade='A'] {
+  background: var(--wt-color-grade-a);
+}
+
+.placard[data-grade='B'] {
+  background: var(--wt-color-grade-b);
+}
+
+.placard[data-grade='C'] {
+  background: var(--wt-color-grade-c);
+}
+
+.placard[data-grade='F'] {
+  background: var(--wt-color-grade-f);
+}
+
+.placard[data-grade='none'] {
+  border: 1.5px solid #adb5bd;
+  background: #fff;
+}
+
+.placard[data-grade='none']::before {
+  content: '';
+  width: 36%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--wt-color-grade-none);
+}

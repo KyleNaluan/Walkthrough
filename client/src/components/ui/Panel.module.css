@@ -1,0 +1,60 @@
+/* One white panel per section of a page, inset at every width. */
+.panel {
+  margin: 0 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--wt-color-line);
+  border-radius: var(--wt-radius-panel);
+  background: var(--wt-color-panel);
+  box-shadow: var(--wt-shadow-panel);
+}
+
+@media (min-width: 48em) {
+  .panel {
+    margin-bottom: 20px;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--wt-color-line);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--wt-font-size-panel-title);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.count {
+  color: var(--wt-color-faint);
+  font-size: var(--wt-font-size-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub {
+  margin: 2px 0 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+}
+
+.panel[data-tone='ok'] {
+  box-shadow:
+    inset 3px 0 0 var(--wt-color-green),
+    var(--wt-shadow-panel);
+}
+
+.panel[data-tone='bad'] {
+  background: var(--wt-color-red-tint);
+  box-shadow:
+    inset 3px 0 0 var(--wt-color-red),
+    var(--wt-shadow-panel);
+}

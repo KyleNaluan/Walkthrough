@@ -1,0 +1,40 @@
+/* A small square label with a tinted fill. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--wt-radius-label);
+  font-size: var(--wt-font-size-tiny);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tag[data-tone='high'],
+.tag[data-tone='fail'] {
+  background: var(--wt-color-severity-high-bg);
+  color: var(--wt-color-severity-high-fg);
+}
+
+.tag[data-tone='medium'] {
+  background: var(--wt-color-severity-medium-bg);
+  color: var(--wt-color-severity-medium-fg);
+}
+
+.tag[data-tone='low'],
+.tag[data-tone='neutral'] {
+  background: var(--wt-color-severity-low-bg);
+  color: var(--wt-color-severity-low-fg);
+}
+
+.tag[data-tone='pass'] {
+  background: var(--wt-color-green-tint);
+  color: var(--wt-color-green);
+}
+
+.tag[data-tone='info'] {
+  background: var(--wt-color-primary-tint);
+  color: var(--wt-color-primary);
+}
