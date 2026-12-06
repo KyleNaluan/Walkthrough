@@ -140,10 +140,11 @@ describe('InspectionHistory', () => {
     });
     renderWithAuth(<AppRoutes />, {user: owner, route: '/stores/1'});
     fireEvent.click(await screen.findByRole('link', {name: /INS-0007/}));
-    const first = (await screen.findByText('Raw chicken stored above salad'))
-      .parentElement!;
+    const first = (
+      await screen.findByText('Raw chicken stored above salad')
+    ).closest('li')!;
     expect(first).toHaveTextContent('Open');
-    const second = screen.getByText('No soap at hand sink').parentElement!;
+    const second = screen.getByText('No soap at hand sink').closest('li')!;
     expect(second).toHaveTextContent('Resolved');
   });
 

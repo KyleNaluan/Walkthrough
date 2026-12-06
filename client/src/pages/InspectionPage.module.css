@@ -1,0 +1,173 @@
+/* The header: grade, record, store and Print report on one line above the
+   strip; on phones the action moves under the strip at full width. */
+.island {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'placard text'
+    'strip strip'
+    'action action';
+  align-items: center;
+}
+
+@media (min-width: 48em) {
+  .island {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'placard text action'
+      'strip strip strip';
+  }
+}
+
+.placard {
+  grid-area: placard;
+  display: flex;
+  padding: 18px 0 16px var(--mantine-spacing-md);
+}
+
+.text {
+  grid-area: text;
+  min-width: 0;
+  padding: 18px var(--mantine-spacing-md) 16px 14px;
+}
+
+@media (min-width: 48em) {
+  .placard {
+    padding: 20px 0 18px 20px;
+  }
+
+  .text {
+    padding: 20px 16px 18px;
+  }
+}
+
+.record {
+  margin: 0 0 2px;
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+}
+
+.name {
+  margin: 0;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-h1-phone);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 48em) {
+  .name {
+    font-size: var(--wt-font-size-h1);
+  }
+}
+
+.address {
+  margin: 2px 0 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.action {
+  grid-area: action;
+  display: flex;
+  flex-direction: column;
+  padding: 12px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border-top: 1px solid var(--wt-color-line);
+}
+
+@media (min-width: 48em) {
+  .action {
+    padding: 0 20px 0 0;
+    border-top: 0;
+  }
+}
+
+.strip {
+  grid-area: strip;
+  padding: 11px var(--mantine-spacing-md);
+  border-top: 1px solid var(--wt-color-line);
+  background: var(--wt-color-panel-soft);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 48em) {
+  .strip {
+    padding: 11px 20px;
+  }
+}
+
+.strip b {
+  color: var(--wt-color-ink);
+  font-weight: 650;
+}
+
+/* Findings: severity and description, then status, deadline and record. */
+.findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  padding: 12px var(--mantine-spacing-md) 4px;
+}
+
+.finding + .finding {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.findingLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.findingLine > :first-child {
+  flex: none;
+  position: relative;
+  top: -1px;
+}
+
+.description {
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.findingMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 4px;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+}
+
+.photoToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.photo {
+  max-width: 360px;
+  padding-bottom: 12px;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px var(--mantine-spacing-md);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}

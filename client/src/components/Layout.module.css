@@ -172,7 +172,8 @@
 
 /*
  * The page column. Pages keep today's width until their own slice; a page
- * marked data-width="wide" (the stores list) gets C2's 1200px column.
+ * marked data-width="wide" (the stores list) gets C2's 1200px column, and one
+ * marked data-width="reading" (an inspection) its 880px column.
  */
 .page {
   max-width: 760px;
@@ -181,4 +182,8 @@
 
 .page:has(> [data-width='wide']) {
   max-width: 1200px;
+}
+
+.page:has(> [data-width='reading']) {
+  max-width: 880px;
 }

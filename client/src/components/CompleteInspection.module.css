@@ -1,0 +1,83 @@
+.body {
+  display: grid;
+  gap: 12px;
+  padding: var(--mantine-spacing-md);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.note > svg {
+  flex: none;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--wt-radius-control);
+  background: var(--wt-color-red-tint);
+  box-shadow: inset 3px 0 0 var(--wt-color-red);
+  color: var(--wt-color-red);
+  font-size: var(--wt-font-size-small);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 48em) {
+  .actions {
+    flex-direction: row;
+  }
+
+  .actions > * {
+    min-width: 15rem;
+  }
+}
+
+/* The confirm dialog: a white panel with a hairline under its title. */
+.modal {
+  border-radius: var(--wt-radius-panel);
+}
+
+.modalHeader {
+  background: var(--wt-color-panel);
+  border-bottom: 1px solid var(--wt-color-line);
+  padding-block: 13px;
+}
+
+.modalTitle {
+  font-size: var(--wt-font-size-panel-title);
+  font-weight: 700;
+}
+
+.modalBody {
+  padding-top: var(--mantine-spacing-md);
+}
+
+.modalText {
+  margin: 0 0 var(--mantine-spacing-md);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-body);
+  line-height: 1.5;
+}
+
+.modalActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 48em) {
+  .modalActions {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

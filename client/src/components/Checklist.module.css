@@ -1,0 +1,240 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+/* A failed item gets a red edge until it is answered otherwise. */
+.list > li[data-fail] {
+  box-shadow: inset 3px 0 0 var(--wt-color-red);
+}
+
+.progress {
+  padding: 12px var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--wt-color-line);
+  background: var(--wt-color-panel-soft);
+  font-size: var(--wt-font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+
+.progressLine b {
+  font-weight: 650;
+}
+
+.dim {
+  color: var(--wt-color-dim);
+}
+
+.bar {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+}
+
+.bar span {
+  height: 6px;
+  border-radius: 1px;
+  background: #dfe3e8;
+}
+
+.bar span[data-answer='pass'] {
+  background: var(--wt-color-green);
+}
+
+.bar span[data-answer='fail'] {
+  background: var(--wt-color-red);
+}
+
+.bar span[data-answer='na'] {
+  background: #8a939c;
+}
+
+/* Phones: the question, then the three answers at full width. Wider: the
+   question beside the answers. */
+.item {
+  padding: 14px var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+
+@media (min-width: 48em) {
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: 24px;
+    align-items: center;
+    padding: 14px var(--mantine-spacing-md);
+  }
+}
+
+.question {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  margin: 0 0 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+@media (min-width: 48em) {
+  .question {
+    margin: 0;
+  }
+}
+
+.number {
+  color: var(--wt-color-faint);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 48em) {
+  .answers {
+    gap: 6px;
+  }
+}
+
+/* One answer: a button-sized label around a hidden native radio, so the
+   arrow keys and screen readers treat the three as one radio group. */
+.answer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 52px;
+  border: 1px solid var(--wt-color-control);
+  border-radius: var(--wt-radius-control);
+  background: #fff;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-body);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+@media (min-width: 48em) {
+  .answer {
+    height: 44px;
+  }
+}
+
+.answer:hover {
+  background: #f8f9fa;
+}
+
+.answer:has(.radio:focus-visible) {
+  outline: 2px solid var(--wt-color-primary);
+  outline-offset: 2px;
+}
+
+.answer[data-checked] {
+  color: #fff;
+}
+
+.answer[data-checked][data-answer='pass'] {
+  border-color: var(--wt-color-green);
+  background: var(--wt-color-green);
+}
+
+.answer[data-checked][data-answer='fail'] {
+  border-color: var(--wt-color-red);
+  background: var(--wt-color-red);
+}
+
+.answer[data-checked][data-answer='na'] {
+  border-color: var(--wt-color-dim);
+  background: var(--wt-color-dim);
+}
+
+.answer[data-disabled] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.failFields {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed #e7c9c5;
+}
+
+.error {
+  margin: 10px 0 0;
+  color: var(--wt-color-red);
+  font-size: var(--wt-font-size-small);
+}
+
+@media (min-width: 48em) {
+  .failFields,
+  .error {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Read only: number, item and its answer. */
+.result {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 6px 8px;
+  padding: 12px var(--mantine-spacing-md);
+  font-size: var(--wt-font-size-small);
+}
+
+@media (min-width: 48em) {
+  .result {
+    grid-template-columns: 22px minmax(0, 1fr) 160px;
+    align-items: center;
+  }
+}
+
+.text {
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.outcome {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 48em) {
+  .outcome {
+    grid-column: 3;
+  }
+}
+
+.record {
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+}
+
+.failed {
+  margin: 0;
+  padding: 14px var(--mantine-spacing-md);
+  color: var(--wt-color-red);
+  font-size: var(--wt-font-size-small);
+}

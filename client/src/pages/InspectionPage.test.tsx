@@ -196,7 +196,9 @@ describe('InspectionPage', () => {
   it('links back to the store', async () => {
     stubApi({'/api/inspections/7': inspection, '/api/stores/1': stores[0]});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/inspections/7'});
-    fireEvent.click(await screen.findByRole('link', {name: 'Back to store'}));
+    await screen.findByRole('heading', {name: 'Main St Diner', level: 1});
+    const crumbs = screen.getByRole('navigation', {name: 'Breadcrumb'});
+    fireEvent.click(within(crumbs).getByRole('link', {name: 'Main St Diner'}));
     expect(await screen.findByText('S-0001')).toBeInTheDocument();
   });
 
@@ -613,6 +615,25 @@ describe('checklist (story 15)', () => {
     expect(sentAnswers(fetch)).toEqual([{answer: 'pass', ticketId: null}]);
   });
 
+  it('counts the saved answers, leaving out a Fail waiting for its finding', async () => {
+    await openAsInspector({
+      [checklistPath]: [{...checklist[0], answer: 'na'}, ...checklist.slice(1)],
+      'PUT /api/inspections/7/checklist/2': {...checklist[1], answer: 'pass'},
+    });
+    expect(await screen.findByText('1 of 3')).toBeInTheDocument();
+    expect(screen.getByText('2 to go')).toBeInTheDocument();
+
+    const row = await itemRow(1);
+    fireEvent.click(within(row).getByRole('radio', {name: 'Pass'}));
+    expect(await screen.findByText('2 of 3')).toBeInTheDocument();
+    expect(screen.getByText('1 to go')).toBeInTheDocument();
+
+    fireEvent.click(
+      within(await itemRow(2)).getByRole('radio', {name: 'Fail'}),
+    );
+    expect(screen.getByText('2 of 3')).toBeInTheDocument();
+  });
+
   it('locks an item while its answer saves (AC 15.1)', async () => {
     await openAsInspector({
       [checklistPath]: checklist,
@@ -831,7 +852,9 @@ function pageHeader() {
 
 /** The box in the summary for `label`, with its count. */
 function summaryCount(label: string) {
-  const summary = screen.getByRole('heading', {name: 'Summary'}).parentElement!;
+  const summary = screen
+    .getByRole('heading', {name: 'Summary'})
+    .closest('section')!;
   return within(summary).getByText(label).parentElement!;
 }
 
@@ -876,9 +899,9 @@ describe('complete an inspection (story 16)', () => {
     expect(summaryCount('Passed')).toHaveTextContent('2');
     expect(summaryCount('Failed')).toHaveTextContent('1');
     expect(summaryCount('N/A')).toHaveTextContent('0');
-    const summary = screen.getByRole('heading', {
-      name: 'Summary',
-    }).parentElement!;
+    const summary = screen
+      .getByRole('heading', {name: 'Summary'})
+      .closest('section')!;
     expect(within(summary).getByText('T-0012').parentElement).toHaveTextContent(
       'Raw chicken stored above salad',
     );
@@ -1096,9 +1119,9 @@ describe('inspection grade (story 24)', () => {
       {letter: 'A', passed: 9, counted: 10},
     );
     expect(within(pageHeader()).getByText('Grade A')).toBeInTheDocument();
-    const summary = screen.getByRole('heading', {
-      name: 'Summary',
-    }).parentElement!;
+    const summary = screen
+      .getByRole('heading', {name: 'Summary'})
+      .closest('section')!;
     expect(within(summary).getByText('Grade A')).toBeInTheDocument();
     expect(
       within(summary).getByText('9 of 10 items passed'),
@@ -1120,8 +1143,9 @@ describe('inspection grade (story 24)', () => {
   });
 
   it('shows "Not graded" and no items line when every item is N/A (AC 24.5)', async () => {
-    const summary = (await openGraded({pass: 0, fail: 0, na: 10}, null))
-      .parentElement!;
+    const summary = (
+      await openGraded({pass: 0, fail: 0, na: 10}, null)
+    ).closest('section')!;
     expect(within(summary).getByText('Not graded')).toBeInTheDocument();
     expect(screen.queryByText(/items passed/)).not.toBeInTheDocument();
   });

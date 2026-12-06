@@ -1,7 +1,9 @@
-import {Alert, Anchor, Button, Group, Stack, Text, Title} from '@mantine/core';
+import {Anchor, Button, Stack, Text, Title} from '@mantine/core';
 import {IconArrowLeft, IconPrinter} from '@tabler/icons-react';
 import {Link, useParams} from 'react-router';
-import {LoadFailed, Loading} from '../components/ui/LoadState';
+import {Notice} from '../components/ui/Notice';
+import {Panel} from '../components/ui/Panel';
+import {SkeletonRows} from '../components/ui/SkeletonRows';
 import {formatDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
 import {
@@ -41,6 +43,36 @@ const css = `
   html, body { background: #fff !important; }
   .no-print { display: none !important; }
   .report { padding: 0; max-width: none; }
+}
+`;
+
+/**
+ * On screen only, the report is a white sheet on the grey page, with the
+ * toolbar above it. On a phone the tables size to their words instead of the
+ * paper's fixed columns, so no word breaks in the middle. None of this
+ * applies on paper.
+ */
+const screenCss = `
+@media screen {
+  .report-page { max-width: calc(7.5in + 2px); margin: 0 auto;
+    padding: 12px 12px 40px; }
+  .report-toolbar { display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .report-back { display: inline-flex; align-items: center; gap: 4px;
+    min-height: 42px; font-weight: 600; }
+  .report { max-width: none; padding: 20px 16px;
+    border: 1px solid var(--wt-color-line);
+    border-radius: var(--wt-radius-panel);
+    box-shadow: var(--wt-shadow-panel); }
+}
+@media screen and (min-width: 48em) {
+  .report-page { padding-top: 24px; }
+  .report { padding: 36px 40px; }
+}
+@media screen and (max-width: 47.99em) {
+  .report { overflow-x: auto; }
+  .report table { table-layout: auto; }
+  .report th, .report td { overflow-wrap: normal; padding: 4px; font-size: 12px; }
 }
 `;
 
@@ -185,17 +217,21 @@ export function InspectionReportPage() {
     `/api/inspections/${inspectionId}/checklist`,
   );
 
+  const ready = completed && checklist.status === 'done';
   return (
-    <div className="report">
-      <style>{css}</style>
-      <Group className="no-print" justify="space-between" mb="md">
-        <Anchor component={Link} to={`/inspections/${inspectionId}`} fz="sm">
-          <Group gap={4} component="span">
-            <IconArrowLeft size={16} />
-            Back to inspection
-          </Group>
+    <div className="report-page">
+      <style>{css + screenCss}</style>
+      <div className="report-toolbar no-print">
+        <Anchor
+          component={Link}
+          to={`/inspections/${inspectionId}`}
+          fz="sm"
+          className="report-back"
+        >
+          <IconArrowLeft size={16} aria-hidden />
+          Back to inspection
         </Anchor>
-        {completed && checklist.status === 'done' && (
+        {ready && (
           <Button
             leftSection={<IconPrinter size={18} />}
             onClick={() => window.print()}
@@ -203,22 +239,30 @@ export function InspectionReportPage() {
             Print
           </Button>
         )}
-      </Group>
+      </div>
       {(inspection.status === 'loading' ||
-        (completed && checklist.status === 'loading')) && <Loading />}
+        (completed && checklist.status === 'loading')) && (
+        <Panel>
+          <SkeletonRows />
+        </Panel>
+      )}
       {inspection.status === 'error' && (
-        <LoadFailed message={inspection.error.message} />
+        <Notice tone="bad" title={inspection.error.message} />
       )}
       {inspection.status === 'done' && !completed && (
-        <Alert color="gray" variant="light">
-          This inspection is still in progress, so it has no report yet.
-        </Alert>
+        <Panel>
+          <Text fz="sm" c="var(--wt-color-dim)" px="md" py={14}>
+            This inspection is still in progress, so it has no report yet.
+          </Text>
+        </Panel>
       )}
       {completed && checklist.status === 'error' && (
-        <LoadFailed message={checklist.error.message} />
+        <Notice tone="bad" title={checklist.error.message} />
       )}
-      {completed && checklist.status === 'done' && (
-        <Report inspection={inspection.data} checklist={checklist.data} />
+      {ready && (
+        <div className="report">
+          <Report inspection={inspection.data} checklist={checklist.data} />
+        </div>
       )}
     </div>
   );
