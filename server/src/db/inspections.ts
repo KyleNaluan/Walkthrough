@@ -7,6 +7,7 @@ import type {
   InspectionRow,
   InspectionSummary,
   Severity,
+  TicketStatus,
 } from './types.js';
 
 const inspectionColumns =
@@ -69,7 +70,7 @@ interface InspectionSummaryRow {
   inspection_id: number;
   started_at: string;
   inspector: {first_name: string; last_name: string};
-  ticket: {severity: Severity}[];
+  ticket: {severity: Severity; status: TicketStatus}[];
   completed_at: string | null;
   checklist_answer: {answer: ChecklistAnswer}[];
 }
@@ -84,7 +85,7 @@ export async function listInspectionsForStore(
   const {data, error} = await getSupabaseAdmin()
     .from('inspection')
     .select(
-      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(severity), completed_at, checklist_answer(answer)',
+      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(severity, status), completed_at, checklist_answer(answer)',
     )
     .eq('store_id', storeId)
     .order('started_at', {ascending: false})
@@ -103,7 +104,8 @@ export async function listInspectionsForStore(
     grade: gradeInspection({
       completed: row.completed_at !== null,
       summary: summarize(row.checklist_answer),
-      findings: row.ticket,
+      // Withdrawn findings no longer count toward the High cap (AC 30.3).
+      findings: row.ticket.filter((ticket) => ticket.status !== 'withdrawn'),
     }),
   }));
 }
