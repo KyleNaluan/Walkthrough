@@ -28,14 +28,14 @@ export function Photo({src, alt}: {src: () => Promise<string>; alt: string}) {
       <Center
         role="img"
         aria-label={alt}
-        bg="gray.1"
         style={{
           aspectRatio: '4 / 3',
-          borderRadius: 'var(--mantine-radius-sm)',
-          border: '1px dashed var(--mantine-color-gray-4)',
+          borderRadius: 'var(--wt-radius-control)',
+          border: '1px dashed var(--wt-color-control)',
+          background: 'var(--wt-color-panel-soft)',
         }}
       >
-        <Stack gap={4} align="center" c="dimmed">
+        <Stack gap={4} align="center" c="var(--wt-color-dim)">
           {failed ? <IconPhotoOff size={28} /> : <IconPhoto size={28} />}
           <Text fz="sm">{failed ? 'Photo unavailable' : 'Loading photo…'}</Text>
         </Stack>

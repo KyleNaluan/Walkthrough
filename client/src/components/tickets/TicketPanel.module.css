@@ -1,0 +1,126 @@
+/* The inside of a panel on the ticket page: a form, or a few lines and a
+   button, padded to the panel's gutter. */
+.body {
+  display: grid;
+  gap: 14px;
+  padding: var(--mantine-spacing-md);
+}
+
+.text {
+  margin: 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+  line-height: 1.5;
+}
+
+/* Buttons stack on phones and sit side by side once there is room. */
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 36em) {
+  .actions {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, max-content));
+  }
+}
+
+/* A pair of decision buttons, such as Approve and Deny, share the width. */
+.pair {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 36em) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Scheduling a re-inspection, set apart from Approve and Request changes. */
+.schedule {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--wt-color-line);
+}
+
+@media (min-width: 36em) {
+  .schedule {
+    justify-items: start;
+  }
+
+  .schedule > :first-child {
+    justify-self: stretch;
+  }
+}
+
+/* A form inside a panel's padded body, such as the extension request under
+   a denial, takes no second padding. */
+.body .body {
+  padding: 0;
+}
+
+.lead {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+/* Someone's own words, such as a reason or a comment. */
+.quote {
+  margin: 6px 0 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--wt-color-line);
+  font-size: var(--wt-font-size-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* A note across the top of the page, such as a withdrawn finding. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px var(--mantine-spacing-md);
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--wt-color-dim);
+}
+
+.noticeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.when {
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.closed {
+  margin: 8px 0 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.notice[data-tone='ask'] > svg {
+  color: var(--wt-color-primary);
+}
+
+.noticeBody {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.noticeBody > .text {
+  margin-top: -6px;
+}

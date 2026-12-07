@@ -1,4 +1,4 @@
-import {Anchor, Box, Button, Group, Paper, Text} from '@mantine/core';
+import {Anchor, Button} from '@mantine/core';
 import {IconPhoto, IconPrinter} from '@tabler/icons-react';
 import {useState} from 'react';
 import {Link, useParams} from 'react-router';
@@ -10,20 +10,18 @@ import {CompletionSummary} from '../components/CompletionSummary';
 import {FindingForm} from '../components/FindingForm';
 import {Photo} from '../components/Photo';
 import {ReinspectionList} from '../components/tickets/ReinspectionList';
-import {
-  GradeBadge,
-  InspectionStateBadge,
-  SeverityBadge,
-  StatusBadge,
-} from '../components/ui/Badges';
-import {BackLink} from '../components/ui/BackLink';
-import {Field} from '../components/ui/Field';
-import {LoadFailed, Loading} from '../components/ui/LoadState';
-import {PageHeader} from '../components/ui/PageHeader';
-import {Section} from '../components/ui/Section';
+import {Crumbs} from '../components/ui/Crumbs';
+import {Facts} from '../components/ui/Facts';
+import {GradePlacard} from '../components/ui/GradePlacard';
+import {Notice} from '../components/ui/Notice';
+import {Panel} from '../components/ui/Panel';
+import {PageTitle} from '../components/ui/PageTitle';
+import {SkeletonRows} from '../components/ui/SkeletonRows';
+import {SeverityLabel, Tag} from '../components/ui/Tag';
 import {useApi} from '../lib/useApi';
-import {recordNumber} from '../status';
+import {TICKET_STATUS_LABEL, recordNumber} from '../status';
 import type {InspectionDetail, Ticket} from '../types';
+import classes from './InspectionPage.module.css';
 
 // The viewer's own time zone, e.g. "Oct 14, 2026, 9:05 AM".
 const startedFormat = new Intl.DateTimeFormat('en-US', {
@@ -37,37 +35,98 @@ const deadlineFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
+/**
+ * The top of the page: the grade, the store, the inspection's state and
+ * grade (AC 24.1, 24.5), and a strip with its inspector and times (AC 5.1).
+ */
+function InspectionHeader({detail}: {detail: InspectionDetail}) {
+  const record = recordNumber('INS', detail.id);
+  const inspector = `${detail.inspector.firstName} ${detail.inspector.lastName}`;
+  return (
+    <Panel>
+      <div className={classes.island}>
+        <div className={classes.placard}>
+          <GradePlacard grade={detail.grade} size={56} />
+        </div>
+        <div className={classes.text}>
+          <p className={classes.record}>{record}</p>
+          <h1 className={classes.name}>{detail.store.name}</h1>
+          <p className={classes.address}>{detail.store.address}</p>
+        </div>
+        {/* Story 25: only a completed inspection has a report. */}
+        {detail.completedAt && (
+          <div className={classes.action}>
+            <Button
+              component={Link}
+              to={`/inspections/${detail.id}/print`}
+              variant="default"
+              leftSection={<IconPrinter size={18} />}
+            >
+              Print report
+            </Button>
+          </div>
+        )}
+        <div className={classes.strip}>
+          <Facts
+            items={[
+              detail.completedAt ? (
+                <Tag tone="neutral">Completed</Tag>
+              ) : (
+                <Tag tone="info">In progress</Tag>
+              ),
+              <b>
+                {detail.grade ? `Grade ${detail.grade.letter}` : 'Not graded'}
+              </b>,
+              <>
+                Inspector <b>{inspector}</b>
+              </>,
+              <>
+                Started{' '}
+                <b>{startedFormat.format(new Date(detail.startedAt))}</b>
+              </>,
+              detail.completedAt && (
+                <>
+                  Completed{' '}
+                  <b>{startedFormat.format(new Date(detail.completedAt))}</b>
+                </>
+              ),
+            ]}
+          />
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 function FindingRow({ticket}: {ticket: Ticket}) {
   // The photo link is fetched only when the finding is opened (AC 7.1, 7.2).
   const [open, setOpen] = useState(false);
   return (
-    <Paper withBorder p="sm">
-      <Group gap="xs" mb={4}>
-        <Text ff="monospace" fz="xs" c="dimmed">
-          {recordNumber('T', ticket.id)}
-        </Text>
-        <SeverityBadge severity={ticket.severity} />
-        <StatusBadge status={ticket.status} />
-      </Group>
-      <Text>{ticket.description}</Text>
-      <Text fz="sm" c="dimmed">
-        Due {deadlineFormat.format(new Date(ticket.deadline))}
-      </Text>
+    <li className={classes.finding}>
+      <div className={classes.findingLine}>
+        <SeverityLabel severity={ticket.severity} />
+        <span className={classes.description}>{ticket.description}</span>
+      </div>
+      <div className={classes.findingMeta}>
+        <span>{TICKET_STATUS_LABEL[ticket.status]}</span>
+        <span>Due {deadlineFormat.format(new Date(ticket.deadline))}</span>
+        <span className={classes.mono}>{recordNumber('T', ticket.id)}</span>
+      </div>
       <Anchor
         component="button"
         type="button"
         fz="sm"
-        display="inline-flex"
-        style={{minHeight: 42, alignItems: 'center'}}
+        fw={600}
+        className={classes.photoToggle}
+        // 42px tall so it is easy to tap (AC 21.2).
+        style={{minHeight: 42}}
         onClick={() => setOpen((shown) => !shown)}
       >
-        <Group gap={4} component="span">
-          <IconPhoto size={16} />
-          {open ? 'Hide photo' : 'Show photo'}
-        </Group>
+        <IconPhoto size={16} aria-hidden />
+        {open ? 'Hide photo' : 'Show photo'}
       </Anchor>
       {open && (
-        <Box maw={360} mt="xs">
+        <div className={classes.photo}>
           <Photo
             src={() =>
               apiGet<{url: string}>(`/api/tickets/${ticket.id}/photo`).then(
@@ -76,9 +135,9 @@ function FindingRow({ticket}: {ticket: Ticket}) {
             }
             alt={ticket.description}
           />
-        </Box>
+        </div>
       )}
-    </Paper>
+    </li>
   );
 }
 
@@ -112,56 +171,30 @@ function InspectionView({inspectionId}: {inspectionId?: string}) {
   const canChange = user?.role === 'inspector' && !detail?.completedAt;
 
   return (
-    <>
-      {inspection.status === 'loading' && <Loading />}
+    <div data-width="reading">
+      <Crumbs
+        items={[
+          {label: 'Stores', to: '/stores'},
+          ...(detail
+            ? [{label: detail.store.name, to: `/stores/${detail.storeId}`}]
+            : []),
+          {label: 'Inspection'},
+        ]}
+      />
+      {inspection.status === 'loading' && (
+        <Panel>
+          <SkeletonRows rows={2} />
+        </Panel>
+      )}
       {inspection.status === 'error' && (
         <>
-          <PageHeader title="Inspection" />
-          <LoadFailed message={inspection.error.message} />
+          <PageTitle title="Inspection" />
+          <Notice tone="bad" title={inspection.error.message} />
         </>
       )}
       {detail && (
         <>
-          <BackLink to={`/stores/${detail.storeId}`} label="Back to store" />
-          <PageHeader
-            eyebrow={recordNumber('INS', detail.id)}
-            title={detail.store.name}
-            actions={
-              <Group gap="xs">
-                <InspectionStateBadge completedAt={detail.completedAt} />
-                <GradeBadge grade={detail.grade} />
-                {/* Story 25: only a completed inspection has a report. */}
-                {detail.completedAt && (
-                  <Button
-                    component={Link}
-                    to={`/inspections/${detail.id}/print`}
-                    variant="default"
-                    leftSection={<IconPrinter size={18} />}
-                  >
-                    Print report
-                  </Button>
-                )}
-              </Group>
-            }
-          />
-          <Section title="Inspection details">
-            <Field label="Store" value={detail.store.name} />
-            <Field label="Address" value={detail.store.address} />
-            <Field
-              label="Inspector"
-              value={`${detail.inspector.firstName} ${detail.inspector.lastName}`}
-            />
-            <Field
-              label="Started"
-              value={startedFormat.format(new Date(detail.startedAt))}
-            />
-            {detail.completedAt && (
-              <Field
-                label="Completed"
-                value={startedFormat.format(new Date(detail.completedAt))}
-              />
-            )}
-          </Section>
+          <InspectionHeader detail={detail} />
           {detail.summary && (
             <CompletionSummary
               summary={detail.summary}
@@ -183,22 +216,28 @@ function InspectionView({inspectionId}: {inspectionId?: string}) {
             canAnswer={canChange}
             onUnsavedFail={setUnsavedFail}
           />
-          <Section title="Findings">
-            {tickets.length === 0 && (
-              <Text c="dimmed">No findings recorded yet.</Text>
+          <Panel title="Findings" count={tickets.length}>
+            {tickets.length === 0 ? (
+              <p className={classes.empty}>No findings recorded yet.</p>
+            ) : (
+              <ul className={classes.findings} aria-label="Findings">
+                {tickets.map((ticket) => (
+                  <FindingRow key={ticket.id} ticket={ticket} />
+                ))}
+              </ul>
             )}
-            {tickets.map((ticket) => (
-              <FindingRow key={ticket.id} ticket={ticket} />
-            ))}
-          </Section>
+          </Panel>
           {/* The server refuses owners too (AC 6.8). */}
           {canChange && (
-            <Section title="Record a finding">
+            <Panel
+              title="Record a finding"
+              sub="Each finding opens a ticket for the store owner."
+            >
               <FindingForm
                 inspectionId={detail.id}
                 onSaved={(ticket) => setAdded((saved) => [...saved, ticket])}
               />
-            </Section>
+            </Panel>
           )}
           {canChange && (
             <CompleteInspection
@@ -212,6 +251,6 @@ function InspectionView({inspectionId}: {inspectionId?: string}) {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

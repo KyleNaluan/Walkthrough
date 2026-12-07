@@ -1,47 +1,52 @@
-import {Button, Group, NativeSelect, Paper, Stack, Text} from '@mantine/core';
-import {IconFilter, IconLayoutDashboard} from '@tabler/icons-react';
+import {Button} from '@mantine/core';
+import {IconLayoutDashboard} from '@tabler/icons-react';
 import {useSearchParams} from 'react-router';
 import {useAuth} from '../auth/useAuth';
 import {TicketRow} from '../components/tickets/TicketRow';
-import {LoadFailed, Loading} from '../components/ui/LoadState';
-import {PageHeader} from '../components/ui/PageHeader';
+import {Empty} from '../components/ui/Empty';
+import {FilterTabs, type FilterTab} from '../components/ui/FilterTabs';
+import {Flag} from '../components/ui/Flag';
+import {Notice} from '../components/ui/Notice';
+import {PageTitle} from '../components/ui/PageTitle';
+import {Panel} from '../components/ui/Panel';
+import {RowList} from '../components/ui/RowList';
+import {SkeletonRows} from '../components/ui/SkeletonRows';
 import {dashboardCountFor} from '../lib/dashboard';
 import {useApi} from '../lib/useApi';
-import {TICKET_STATUS} from '../status';
+import {TICKET_STATUS_LABEL} from '../status';
 import type {TicketStatus, TicketSummary} from '../types';
+import classes from './TicketsPage.module.css';
 
 const ALL = 'all';
 
-const STATUS_OPTIONS = [
-  {value: ALL, label: 'All statuses'},
-  ...Object.entries(TICKET_STATUS).map(([value, {label}]) => ({value, label})),
-];
+type Tab = TicketStatus | typeof ALL;
+
+const STATUSES = Object.keys(TICKET_STATUS_LABEL) as TicketStatus[];
 
 /** The ?status= value if it is a real status, otherwise null (all). */
 function statusFrom(params: URLSearchParams): TicketStatus | null {
   const value = params.get('status');
-  return value && value in TICKET_STATUS ? (value as TicketStatus) : null;
+  return value && value in TICKET_STATUS_LABEL ? (value as TicketStatus) : null;
 }
 
 /**
  * The ticket list (story 8). The server sends an inspector every ticket and
  * an owner only their stores' (AC 8.1, 8.2), earliest deadline first
- * (AC 8.3). The status filter is kept in the URL, so Back returns to it.
- * A dashboard count opens it with ?show=, listing only the tickets in that
- * count (AC 28.3).
+ * (AC 8.3). A tab per status filters it (AC 8.4), each with its count, so
+ * the list is fetched once and filtered here. The status is kept in the URL
+ * (?status=), so Back returns to it. A dashboard count opens it with ?show=,
+ * and the server picks out the tickets in that count (AC 28.3).
  */
 export function TicketsPage() {
   const {user} = useAuth();
   const [params, setParams] = useSearchParams();
   const status = statusFrom(params);
   const show = dashboardCountFor(params.get('show'));
-  const query = new URLSearchParams();
-  if (status) query.set('status', status);
-  if (show) query.set('show', show.key);
   const tickets = useApi<TicketSummary[]>(
-    query.toString() ? `/api/tickets?${query}` : '/api/tickets',
+    show ? `/api/tickets?show=${show.key}` : '/api/tickets',
   );
   const inspector = user?.role === 'inspector';
+  const all = tickets.status === 'done' ? tickets.data : undefined;
 
   /** Sets or removes one filter, keeping the other. */
   function setFilter(name: 'status' | 'show', value: string | null) {
@@ -51,107 +56,97 @@ export function TicketsPage() {
     setParams(next, {replace: true});
   }
 
+  const tabs: FilterTab<Tab>[] = [
+    {key: ALL, label: 'All', count: all?.length},
+    ...STATUSES.map((key) => ({
+      key,
+      label: TICKET_STATUS_LABEL[key],
+      count: all?.filter((ticket) => ticket.status === key).length,
+    })),
+  ];
+
   return (
-    <>
-      <PageHeader
-        eyebrow={inspector ? 'All stores' : 'Your stores'}
+    <div data-width="wide">
+      <PageTitle
         title="Tickets"
+        sub={inspector ? 'All stores' : 'Your stores'}
       />
-      {/* A native select opens the phone's own picker. */}
-      <NativeSelect
-        label="Status"
-        data={STATUS_OPTIONS}
-        value={status ?? ALL}
-        onChange={(event) => {
-          const value = event.currentTarget.value;
-          setFilter('status', value !== ALL ? value : null);
-        }}
-        leftSection={<IconFilter size={16} />}
-        maw={320}
-        mb="md"
-      />
+      <div className={classes.tabs}>
+        <FilterTabs
+          label="Status"
+          tabs={tabs}
+          value={status ?? ALL}
+          onChange={(key) => setFilter('status', key === ALL ? null : key)}
+        />
+      </div>
       {show && (
-        <Group
-          justify="space-between"
-          wrap="wrap"
-          gap="xs"
-          mb="md"
-          px="md"
-          py={6}
-          bg="navy.0"
-          style={{borderRadius: 'var(--mantine-radius-sm)'}}
-        >
-          <Group gap={6} wrap="nowrap">
-            <IconLayoutDashboard
-              size={16}
-              color="var(--mantine-color-navy-8)"
-            />
-            <Text fz="sm" fw={600} c="navy.9">
-              Showing: {show.label}
-            </Text>
-          </Group>
+        <div className={classes.showing}>
+          <p className={classes.showingLabel}>
+            <IconLayoutDashboard size={16} aria-hidden />
+            Showing: {show.label}
+          </p>
           <Button
             variant="subtle"
             size="sm"
             h={42}
+            className={classes.showAll}
             onClick={() => setFilter('show', null)}
           >
             Show all tickets
           </Button>
-        </Group>
+        </div>
       )}
-      {tickets.status === 'loading' && <Loading />}
+      {tickets.status === 'loading' && (
+        <Panel>
+          <SkeletonRows rows={4} />
+        </Panel>
+      )}
       {tickets.status === 'error' && (
-        <LoadFailed message={tickets.error.message} />
+        <Notice tone="bad" title="The tickets could not be loaded">
+          {tickets.error.message}
+        </Notice>
       )}
-      {tickets.status === 'done' &&
-        (tickets.data.length === 0 ? (
-          <Paper p="lg">
-            <Text ta="center" fw={600}>
-              No tickets
-            </Text>
-            <Text ta="center" c="dimmed" fz="sm">
-              {show
-                ? `No ${show.label.toLowerCase()} right now.`
-                : status
-                  ? `No tickets are ${TICKET_STATUS[status].label.toLowerCase()}.`
-                  : inspector
-                    ? 'No findings have been recorded yet.'
-                    : 'Your stores have no tickets.'}
-            </Text>
-          </Paper>
-        ) : (
-          <Paper p={0} style={{overflow: 'hidden'}}>
-            <Group
-              justify="space-between"
-              px="md"
-              py={8}
-              bg="navy.0"
-              wrap="wrap"
-              gap={4}
-            >
-              <Text fz="xs" fw={700} tt="uppercase" lts={0.8} c="navy.9">
-                {tickets.data.length === 1
-                  ? '1 ticket'
-                  : `${tickets.data.length} tickets`}
-              </Text>
-              <Text fz="xs" c="navy.8">
-                Earliest deadline first
-              </Text>
-            </Group>
-            <Stack gap={0} component="ul" m={0} p={0} aria-label="Tickets">
-              {tickets.data.map((ticket) => (
-                <Stack
-                  component="li"
-                  key={ticket.id}
-                  style={{listStyle: 'none'}}
-                >
-                  <TicketRow ticket={ticket} />
-                </Stack>
-              ))}
-            </Stack>
-          </Paper>
+      {all && (
+        <TicketList
+          tickets={
+            status ? all.filter((ticket) => ticket.status === status) : all
+          }
+          empty={
+            show && all.length === 0
+              ? `No ${show.label.toLowerCase()} right now.`
+              : status
+                ? `No tickets are ${TICKET_STATUS_LABEL[status].toLowerCase()}.`
+                : inspector
+                  ? 'No findings have been recorded yet.'
+                  : 'Your stores have no tickets.'
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** The tickets shown, or why there are none. */
+function TicketList({
+  tickets,
+  empty,
+}: {
+  tickets: TicketSummary[];
+  empty: string;
+}) {
+  if (tickets.length === 0) return <Empty title="No tickets">{empty}</Empty>;
+  const overdue = tickets.filter((ticket) => ticket.overdue).length;
+  return (
+    <Panel
+      title={tickets.length === 1 ? '1 ticket' : `${tickets.length} tickets`}
+      sub="Earliest deadline first"
+      aside={overdue > 0 && <Flag>{overdue} overdue</Flag>}
+    >
+      <RowList label="Tickets">
+        {tickets.map((ticket) => (
+          <TicketRow key={ticket.id} ticket={ticket} withStore />
         ))}
-    </>
+      </RowList>
+    </Panel>
   );
 }

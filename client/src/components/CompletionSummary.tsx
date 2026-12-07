@@ -1,8 +1,9 @@
-import {Group, Paper, SimpleGrid, Text} from '@mantine/core';
-import {CHECKLIST_ANSWER, itemsPassed, recordNumber} from '../status';
+import {itemsPassed, recordNumber} from '../status';
 import type {ChecklistSummary, Grade, Ticket} from '../types';
-import {GradeBadge, SeverityBadge} from './ui/Badges';
-import {Section} from './ui/Section';
+import classes from './CompletionSummary.module.css';
+import {Facts} from './ui/Facts';
+import {Panel} from './ui/Panel';
+import {SeverityLabel} from './ui/Tag';
 
 const COUNTS = [
   {answer: 'pass', label: 'Passed'},
@@ -24,31 +25,38 @@ export function CompletionSummary({
   tickets: Ticket[];
 }) {
   return (
-    <Section title="Summary">
-      <Group gap="xs">
-        <GradeBadge grade={grade} />
-        {grade && <Text fz="sm">{itemsPassed(grade)}</Text>}
-      </Group>
-      <SimpleGrid cols={3} spacing="sm">
+    <Panel title="Summary">
+      <div className={classes.grade}>
+        <Facts
+          items={[
+            <b>{grade ? `Grade ${grade.letter}` : 'Not graded'}</b>,
+            grade && itemsPassed(grade),
+          ]}
+        />
+      </div>
+      <div className={classes.counts}>
         {COUNTS.map(({answer, label}) => (
-          <Paper key={answer} withBorder p="sm" ta="center">
-            <Text fz={28} fw={700} lh={1.1} c={CHECKLIST_ANSWER[answer].color}>
-              {summary[answer]}
-            </Text>
-            <Text fz="sm">{label}</Text>
-          </Paper>
+          <div key={answer} className={classes.count} data-answer={answer}>
+            <span className={classes.number}>{summary[answer]}</span>
+            <span className={classes.label}>{label}</span>
+          </div>
         ))}
-      </SimpleGrid>
-      {tickets.length === 0 && <Text c="dimmed">No findings</Text>}
-      {tickets.map((ticket) => (
-        <Group key={ticket.id} gap="xs">
-          <Text ff="monospace" fz="xs" c="dimmed">
-            {recordNumber('T', ticket.id)}
-          </Text>
-          <SeverityBadge severity={ticket.severity} />
-          <Text fz="sm">{ticket.description}</Text>
-        </Group>
-      ))}
-    </Section>
+      </div>
+      {tickets.length === 0 ? (
+        <p className={classes.none}>No findings</p>
+      ) : (
+        <ul className={classes.findings} aria-label="Findings in this summary">
+          {tickets.map((ticket) => (
+            <li key={ticket.id} className={classes.finding}>
+              <SeverityLabel severity={ticket.severity} />
+              <span className={classes.description}>{ticket.description}</span>
+              <span className={classes.record}>
+                {recordNumber('T', ticket.id)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }

@@ -1,21 +1,16 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Group,
-  Paper,
-  SimpleGrid,
-  Text,
-} from '@mantine/core';
-import {IconAlertCircle, IconCheck, IconX} from '@tabler/icons-react';
+import {Button} from '@mantine/core';
+import {IconCheck, IconX} from '@tabler/icons-react';
 import {useState} from 'react';
 import {Link} from 'react-router';
 import {ApiError, apiPost} from '../../api';
+import {formatShortDate} from '../../lib/format';
 import {useApi} from '../../lib/useApi';
-import {recordNumber} from '../../status';
+import {TICKET_STATUS_LABEL, recordNumber} from '../../status';
 import type {TicketDetail, TicketSummary} from '../../types';
-import {StatusBadge} from '../ui/Badges';
-import {Section} from '../ui/Section';
+import {Callout} from '../ui/Callout';
+import {Panel} from '../ui/Panel';
+import {SeverityLabel} from '../ui/Tag';
+import classes from './ReinspectionList.module.css';
 
 type Outcome = 'passed' | 'failed';
 
@@ -45,59 +40,57 @@ function ReinspectionRow({
     setBusy(null);
   }
 
+  const number = recordNumber('T', ticket.id);
   return (
-    <Paper
-      withBorder
-      p="sm"
-      role="group"
-      aria-label={recordNumber('T', ticket.id)}
-    >
-      <Group gap="xs" mb={4}>
-        <Anchor
-          component={Link}
-          to={`/tickets/${ticket.id}`}
-          ff="monospace"
-          fz="xs"
-        >
-          {recordNumber('T', ticket.id)}
-        </Anchor>
-        <StatusBadge status={status} />
-      </Group>
-      <Text>{ticket.description}</Text>
-      {status === 'reinspection_scheduled' && (
-        <SimpleGrid cols={2} spacing="sm" mt="xs">
-          <Button
-            color="green"
-            leftSection={<IconCheck size={18} />}
-            loading={busy === 'passed'}
-            disabled={busy !== null}
-            onClick={() => void record('passed')}
-          >
-            Passed
-          </Button>
-          <Button
-            color="red"
-            variant="outline"
-            leftSection={<IconX size={18} />}
-            loading={busy === 'failed'}
-            disabled={busy !== null}
-            onClick={() => void record('failed')}
-          >
-            Failed
-          </Button>
-        </SimpleGrid>
-      )}
-      {error && (
-        <Alert
-          color="red"
-          variant="light"
-          icon={<IconAlertCircle size={18} />}
-          mt="xs"
-        >
-          {error}
-        </Alert>
-      )}
-    </Paper>
+    <li className={classes.item}>
+      <div className={classes.row} role="group" aria-label={number}>
+        <div className={classes.text}>
+          <div className={classes.line}>
+            <SeverityLabel severity={ticket.severity} />
+            <span className={classes.description}>{ticket.description}</span>
+          </div>
+          <div className={classes.meta}>
+            <span>{TICKET_STATUS_LABEL[status]}</span>
+            {ticket.reinspectionScheduledFor && (
+              <span>
+                Due {formatShortDate(ticket.reinspectionScheduledFor)}
+              </span>
+            )}
+            <Link to={`/tickets/${ticket.id}`} className={classes.record}>
+              {number}
+            </Link>
+          </div>
+        </div>
+        {status === 'reinspection_scheduled' && (
+          <div className={classes.buttons}>
+            <Button
+              color="green"
+              leftSection={<IconCheck size={18} />}
+              loading={busy === 'passed'}
+              disabled={busy !== null}
+              onClick={() => void record('passed')}
+            >
+              Passed
+            </Button>
+            <Button
+              color="red"
+              variant="outline"
+              leftSection={<IconX size={18} />}
+              loading={busy === 'failed'}
+              disabled={busy !== null}
+              onClick={() => void record('failed')}
+            >
+              Failed
+            </Button>
+          </div>
+        )}
+        {error && (
+          <div className={classes.error}>
+            <Callout tone="bad">{error}</Callout>
+          </div>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -122,14 +115,20 @@ export function ReinspectionList({
       : [];
   if (tickets.length === 0) return null;
   return (
-    <Section title="Re-inspections due">
-      {tickets.map((ticket) => (
-        <ReinspectionRow
-          key={ticket.id}
-          ticket={ticket}
-          inspectionId={inspectionId}
-        />
-      ))}
-    </Section>
+    <Panel
+      title="Re-inspections due"
+      count={tickets.length}
+      sub="Record each result on this inspection."
+    >
+      <ul className={classes.list} aria-label="Re-inspections due">
+        {tickets.map((ticket) => (
+          <ReinspectionRow
+            key={ticket.id}
+            ticket={ticket}
+            inspectionId={inspectionId}
+          />
+        ))}
+      </ul>
+    </Panel>
   );
 }

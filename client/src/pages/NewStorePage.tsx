@@ -1,22 +1,17 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  NativeSelect,
-  Paper,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core';
+import {Anchor, Button, NativeSelect, TextInput} from '@mantine/core';
 import {useForm} from '@mantine/form';
-import {IconAlertCircle, IconCircleCheck} from '@tabler/icons-react';
 import {useState} from 'react';
 import {Link} from 'react-router';
 import {ApiError, apiPost} from '../api';
 import {useAuth} from '../auth/useAuth';
-import {LoadFailed, Loading} from '../components/ui/LoadState';
-import {PageHeader} from '../components/ui/PageHeader';
-import {Section} from '../components/ui/Section';
+import {Callout} from '../components/ui/Callout';
+import {Crumbs} from '../components/ui/Crumbs';
+import {Empty} from '../components/ui/Empty';
+import classes from '../components/ui/FormFields.module.css';
+import {Notice} from '../components/ui/Notice';
+import {PageTitle} from '../components/ui/PageTitle';
+import {Panel} from '../components/ui/Panel';
+import {SkeletonRows} from '../components/ui/SkeletonRows';
 import {useApi} from '../lib/useApi';
 import type {Store, User} from '../types';
 
@@ -68,21 +63,15 @@ function NewStoreForm({owners}: {owners: User[]}) {
   return (
     <>
       {createdStore && (
-        <Alert
-          color="green"
-          variant="light"
-          mb="md"
-          icon={<IconCircleCheck size={18} />}
-          title={`Store added: ${createdStore.name}`}
-        >
+        <Notice tone="ok" title={`Store added: ${createdStore.name}`}>
           <Anchor component={Link} to={`/stores/${createdStore.id}`} fz="sm">
             Open store
           </Anchor>
-        </Alert>
+        </Notice>
       )}
-      <Section title="New store">
-        <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
-          <Stack>
+      <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
+        <Panel title="Store">
+          <div className={classes.fields}>
             <TextInput
               label="Name"
               withAsterisk
@@ -92,11 +81,19 @@ function NewStoreForm({owners}: {owners: User[]}) {
             />
             <TextInput
               label="Address"
+              description="Street, city, state and ZIP"
               withAsterisk
               autoComplete="off"
               disabled={busy}
               {...form.getInputProps('address')}
             />
+          </div>
+        </Panel>
+        <Panel
+          title="Owner"
+          sub="The owner sees this store's inspections and fixes its findings."
+        >
+          <div className={classes.fields}>
             <NativeSelect
               label="Owner"
               size="md"
@@ -111,21 +108,22 @@ function NewStoreForm({owners}: {owners: User[]}) {
               ]}
               {...form.getInputProps('ownerId')}
             />
-            {error && (
-              <Alert
-                color="red"
-                variant="light"
-                icon={<IconAlertCircle size={18} />}
-              >
-                {error}
-              </Alert>
-            )}
-            <Button type="submit" loading={busy}>
-              Add store
-            </Button>
-          </Stack>
-        </form>
-      </Section>
+            <Anchor component={Link} to="/owners/new" className={classes.link}>
+              Owner not listed? Add an owner
+            </Anchor>
+          </div>
+        </Panel>
+        {error && (
+          <div className={classes.error}>
+            <Callout tone="bad">{error}</Callout>
+          </div>
+        )}
+        <div className={classes.actions}>
+          <Button type="submit" loading={busy}>
+            Add store
+          </Button>
+        </div>
+      </form>
     </>
   );
 }
@@ -133,23 +131,29 @@ function NewStoreForm({owners}: {owners: User[]}) {
 function OwnerChoice() {
   const owners = useApi<User[]>('/api/users/store-owners');
 
-  if (owners.status === 'loading') return <Loading />;
+  if (owners.status === 'loading') {
+    return (
+      <Panel>
+        <SkeletonRows rows={3} />
+      </Panel>
+    );
+  }
   if (owners.status === 'error') {
-    return <LoadFailed message={owners.error.message} />;
+    return <Notice tone="bad" title={owners.error.message} />;
   }
   if (owners.data.length === 0) {
     return (
-      <Paper p="lg">
-        <Text ta="center" fw={600}>
-          No store owner accounts yet
-        </Text>
-        <Text ta="center" c="dimmed" fz="sm">
-          <Anchor component={Link} to="/owners/new">
+      <Empty
+        title="No store owner accounts yet"
+        action={
+          <Button component={Link} to="/owners/new" variant="default">
             Add an owner
-          </Anchor>{' '}
-          before adding a store.
-        </Text>
-      </Paper>
+          </Button>
+        }
+      >
+        A store needs its owner's account first. Add the owner, then come back
+        to add the store.
+      </Empty>
     );
   }
   return <NewStoreForm owners={owners.data} />;
@@ -164,12 +168,17 @@ export function NewStorePage() {
   const {user} = useAuth();
 
   // The server refuses store owners too (AC 23.6); this just says so.
-  if (user?.role !== 'inspector') return <LoadFailed message="Access denied" />;
+  if (user?.role !== 'inspector') {
+    return <Notice tone="bad" title="Access denied" />;
+  }
 
   return (
-    <>
-      <PageHeader eyebrow="Stores" title="Add store" />
+    <div data-width="form">
+      <Crumbs
+        items={[{label: 'Stores', to: '/stores'}, {label: 'Add store'}]}
+      />
+      <PageTitle title="Add store" />
       <OwnerChoice />
-    </>
+    </div>
   );
 }

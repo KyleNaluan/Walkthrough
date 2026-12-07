@@ -1,21 +1,15 @@
-import {
-  Alert,
-  Button,
-  FileInput,
-  Group,
-  Radio,
-  Stack,
-  Textarea,
-} from '@mantine/core';
+import {Button, FileInput, Group, Radio, Textarea} from '@mantine/core';
 import {DateInput} from '@mantine/dates';
 import {useForm} from '@mantine/form';
-import {IconAlertCircle} from '@tabler/icons-react';
+import {IconCalendar, IconPhoto} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiUpload} from '../api';
 import {resizeImage} from '../lib/resizeImage';
 import {parseDate, today} from '../lib/today';
-import {SEVERITY} from '../status';
+import {SEVERITY_LABEL} from '../status';
 import type {Severity, Ticket} from '../types';
+import {Callout} from './ui/Callout';
+import classes from './FindingForm.module.css';
 
 // The server's limit; Vercel refuses a body over about 4.5 MB on its own.
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -90,32 +84,37 @@ export function FindingForm({
   }
 
   return (
-    <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
-      <Stack>
-        <Textarea
-          label="Description"
-          withAsterisk
-          rows={3}
-          disabled={busy}
-          {...form.getInputProps('description')}
-        />
-        <Radio.Group
-          label="Severity"
-          withAsterisk
-          disabled={busy}
-          {...form.getInputProps('severity')}
-        >
-          <Group mt={4}>
-            {Object.entries(SEVERITY).map(([value, {label}]) => (
-              <Radio key={value} value={value} label={label} />
-            ))}
-          </Group>
-        </Radio.Group>
+    <form
+      className={classes.form}
+      onSubmit={form.onSubmit(handleSubmit)}
+      noValidate
+    >
+      <Textarea
+        label="Description"
+        withAsterisk
+        rows={3}
+        disabled={busy}
+        {...form.getInputProps('description')}
+      />
+      <Radio.Group
+        label="Severity"
+        withAsterisk
+        disabled={busy}
+        {...form.getInputProps('severity')}
+      >
+        <Group gap="lg">
+          {Object.entries(SEVERITY_LABEL).map(([value, label]) => (
+            <Radio key={value} value={value} label={label} />
+          ))}
+        </Group>
+      </Radio.Group>
+      <div className={classes.pair}>
         <DateInput
           label="Deadline"
           valueFormat="YYYY-MM-DD"
           placeholder="YYYY-MM-DD"
           dateParser={parseDate}
+          leftSection={<IconCalendar size={18} aria-hidden />}
           withAsterisk
           disabled={busy}
           {...form.getInputProps('deadline')}
@@ -124,23 +123,18 @@ export function FindingForm({
           label="Photo"
           placeholder="Choose a JPEG or PNG"
           accept="image/jpeg,image/png"
+          leftSection={<IconPhoto size={18} aria-hidden />}
           withAsterisk
           disabled={busy}
           {...form.getInputProps('photo')}
         />
-        {error && (
-          <Alert
-            color="red"
-            variant="light"
-            icon={<IconAlertCircle size={18} />}
-          >
-            {error}
-          </Alert>
-        )}
+      </div>
+      {error && <Callout tone="bad">{error}</Callout>}
+      <div className={classes.actions}>
         <Button type="submit" loading={busy}>
           Save finding
         </Button>
-      </Stack>
+      </div>
     </form>
   );
 }

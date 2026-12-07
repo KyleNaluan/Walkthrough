@@ -1,0 +1,8 @@
+/*
+ * A field with an error keeps what was typed in ink; the red border and the
+ * message under it already say what is wrong. The scheme attribute matches
+ * the weight of Mantine's own rule, which would turn the text red.
+ */
+[data-mantine-color-scheme] .input[data-error] {
+  --input-color: var(--wt-color-ink);
+}

@@ -52,15 +52,19 @@ function rows() {
   );
 }
 
-function statusFilter() {
-  return screen.getByRole('combobox', {name: 'Status'});
+function statusTabs() {
+  return screen.getByRole('group', {name: 'Status'});
+}
+
+/** The status tab whose label is `label`, named with its count after it. */
+function statusTab(label: string) {
+  return within(statusTabs()).getByRole('button', {
+    name: (name) => name === label || name.startsWith(`${label} `),
+  });
 }
 
 function chooseStatus(label: string) {
-  const option = within(statusFilter()).getByRole('option', {name: label});
-  fireEvent.change(statusFilter(), {
-    target: {value: option.getAttribute('value')},
-  });
+  fireEvent.click(statusTab(label));
 }
 
 describe('TicketsPage (story 8)', () => {
@@ -71,11 +75,13 @@ describe('TicketsPage (story 8)', () => {
     expect(screen.getByText('All stores')).toBeInTheDocument();
 
     const [first, second, third] = rows();
-    expect(second).toHaveTextContent('T-0001 · River Market');
+    expect(second).toHaveTextContent('T-0001');
+    expect(within(second).getByText('River Market')).toBeInTheDocument();
     expect(second).toHaveTextContent('Cooler holding at 46°F');
     expect(within(second).getByText('High')).toBeInTheDocument();
     expect(within(second).getByText('Resolved')).toBeInTheDocument();
-    expect(second).toHaveTextContent('Due Oct 10, 2026');
+    // This year's dates drop the year.
+    expect(second).toHaveTextContent(/Due Oct 10/);
     expect(first).toHaveTextContent('Main St Diner');
     expect(third).toHaveTextContent('Westport Cafe');
   });
@@ -94,57 +100,85 @@ describe('TicketsPage (story 8)', () => {
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/tickets'});
     await screen.findByText('3 tickets');
     expect(rows().map((row) => row.textContent)).toEqual([
-      expect.stringContaining('Oct 9, 2026'),
-      expect.stringContaining('Oct 10, 2026'),
-      expect.stringContaining('Oct 30, 2026'),
+      expect.stringContaining('Oct 9'),
+      expect.stringContaining('Oct 10'),
+      expect.stringContaining('Oct 30'),
     ]);
     expect(screen.getByText('Earliest deadline first')).toBeInTheDocument();
   });
 
-  it('asks for one status and lists only those tickets (AC 8.4)', async () => {
-    const fetch = stubApi({
-      '/api/tickets': tickets,
-      '/api/tickets?status=pending_review': [tickets[2]],
-    });
+  it('lists only the tickets with the chosen status, from the one list (AC 8.4)', async () => {
+    const fetch = stubApi({'/api/tickets': tickets});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/tickets'});
     await screen.findByText('3 tickets');
+    expect(statusTab('All')).toHaveAttribute('aria-pressed', 'true');
 
     chooseStatus('Pending review');
     expect(await screen.findByText('1 ticket')).toBeInTheDocument();
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toHaveTextContent('No date labels on prepared foods');
-    expect(fetch).toHaveBeenCalledWith(
-      '/api/tickets?status=pending_review',
-      expect.anything(),
-    );
+    expect(statusTab('Pending review')).toHaveAttribute('aria-pressed', 'true');
 
-    chooseStatus('All statuses');
+    chooseStatus('All');
     expect(await screen.findByText('3 tickets')).toBeInTheDocument();
+    // Filtered here, so the list is asked for once.
+    expect(
+      fetch.mock.calls.filter(([path]) =>
+        String(path).startsWith('/api/tickets'),
+      ),
+    ).toEqual([['/api/tickets', expect.anything()]]);
   });
 
-  it('opens with the status filter from the URL', async () => {
-    stubApi({'/api/tickets?status=resolved': [tickets[1]]});
+  it('counts the tickets with each status on its tab, and the overdue ones on the list', async () => {
+    stubApi({'/api/tickets': tickets});
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/tickets'});
+    await screen.findByText('3 tickets');
+    expect(
+      within(statusTabs())
+        .getAllByRole('button')
+        .map((tab) => tab.textContent),
+    ).toEqual([
+      'All 3',
+      'Open 1',
+      'Pending review 1',
+      'Changes requested 0',
+      'Re-inspection scheduled 0',
+      'Resolved 1',
+      'Withdrawn 0',
+    ]);
+    expect(
+      within(screen.getByRole('region', {name: '3 tickets'})).getByText(
+        '1 overdue',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('still filters by an old ?status= link', async () => {
+    stubApi({'/api/tickets': tickets});
     renderWithAuth(<AppRoutes />, {
       user: inspector,
       route: '/tickets?status=resolved',
     });
     expect(await screen.findByText('1 ticket')).toBeInTheDocument();
-    expect(statusFilter()).toHaveValue('resolved');
+    expect(rows()[0]).toHaveTextContent('Cooler holding at 46°F');
+    expect(statusTab('Resolved')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('marks an overdue ticket Overdue (AC 8.5)', async () => {
     stubApi({'/api/tickets': tickets});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/tickets'});
     await screen.findByText('3 tickets');
-    expect(within(rows()[0]).getByText('Overdue')).toBeInTheDocument();
+    expect(
+      within(rows()[0]).getByText('Overdue since', {exact: false}),
+    ).toBeInTheDocument();
   });
 
   it('does not mark a resolved ticket Overdue (AC 8.6)', async () => {
     stubApi({'/api/tickets': tickets});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/tickets'});
     await screen.findByText('3 tickets');
-    expect(within(rows()[1]).queryByText('Overdue')).toBeNull();
-    expect(screen.getAllByText('Overdue')).toHaveLength(1);
+    expect(within(rows()[1]).queryByText(/Overdue/)).toBeNull();
+    expect(screen.getAllByText(/^Overdue since/)).toHaveLength(1);
   });
 
   it('shows "No tickets" when there are none (AC 8.7)', async () => {
@@ -155,10 +189,7 @@ describe('TicketsPage (story 8)', () => {
   });
 
   it('shows "No tickets" when none match the filter (AC 8.7)', async () => {
-    stubApi({
-      '/api/tickets': tickets,
-      '/api/tickets?status=changes_requested': [],
-    });
+    stubApi({'/api/tickets': tickets});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/tickets'});
     await screen.findByText('3 tickets');
     chooseStatus('Changes requested');
@@ -205,7 +236,12 @@ describe('TicketsPage (story 8)', () => {
       }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', {name: 'Back to tickets'}));
+    fireEvent.click(
+      within(screen.getByRole('navigation', {name: 'Breadcrumb'})).getByRole(
+        'link',
+        {name: 'Tickets'},
+      ),
+    );
     await waitFor(() => expect(screen.getByText('3 tickets')).toBeVisible());
   });
 });

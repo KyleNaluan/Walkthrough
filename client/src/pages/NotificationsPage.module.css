@@ -1,0 +1,47 @@
+/* The title and time on one line, then the ticket, then its store. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title time'
+    'desc desc'
+    'store store';
+  gap: 2px 12px;
+  align-items: baseline;
+}
+
+.title {
+  grid-area: title;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-body);
+  font-weight: 500;
+}
+
+.row[data-unread] .title {
+  font-weight: 700;
+}
+
+.time {
+  grid-area: time;
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.description {
+  grid-area: desc;
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-small);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.store {
+  grid-area: store;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+}

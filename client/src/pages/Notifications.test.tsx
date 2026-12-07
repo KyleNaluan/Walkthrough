@@ -110,8 +110,9 @@ describe('in-app notifications (story 27)', () => {
         name: 'Unread: Changes requested: Raw chicken stored above salad',
       }),
     );
+    const crumbs = await screen.findByRole('navigation', {name: 'Breadcrumb'});
     expect(
-      await screen.findByRole('link', {name: 'Back to tickets'}),
+      within(crumbs).getByRole('link', {name: 'Tickets'}),
     ).toBeInTheDocument();
     expect(
       fetch.mock.calls.filter(([, init]) => init?.method === 'POST'),
@@ -132,8 +133,9 @@ describe('in-app notifications (story 27)', () => {
         name: 'Fix approved: Raw chicken stored above salad',
       }),
     );
+    const crumbs = await screen.findByRole('navigation', {name: 'Breadcrumb'});
     expect(
-      await screen.findByRole('link', {name: 'Back to tickets'}),
+      within(crumbs).getByRole('link', {name: 'Tickets'}),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(

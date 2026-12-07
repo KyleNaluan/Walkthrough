@@ -1,0 +1,11 @@
+.none,
+.failed {
+  margin: 0;
+  padding: 14px var(--mantine-spacing-md);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.failed {
+  color: var(--wt-color-red);
+}

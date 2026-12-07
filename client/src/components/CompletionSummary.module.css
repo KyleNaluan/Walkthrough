@@ -1,0 +1,100 @@
+.grade {
+  padding: 11px var(--mantine-spacing-md);
+  background: var(--wt-color-panel-soft);
+  border-bottom: 1px solid var(--wt-color-line);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.grade b {
+  color: var(--wt-color-ink);
+  font-weight: 650;
+}
+
+/* Passed, failed and N/A as three figures side by side. */
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--wt-color-line);
+}
+
+.count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 8px 12px;
+}
+
+.count + .count {
+  border-left: 1px solid var(--wt-color-line);
+}
+
+.number {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-answer='pass'] .number {
+  color: var(--wt-color-green);
+}
+
+.count[data-answer='fail'] .number {
+  color: var(--wt-color-red);
+}
+
+.count[data-answer='na'] .number {
+  color: var(--wt-color-dim);
+}
+
+.label {
+  margin-top: 2px;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+}
+
+.findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Severity, description and record number. The record stays at the right
+   however long the description runs. */
+.finding {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px var(--mantine-spacing-md);
+  font-size: var(--wt-font-size-small);
+}
+
+.finding + .finding {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.finding > :first-child {
+  position: relative;
+  top: -1px;
+}
+
+.description {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.record {
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+}
+
+.none {
+  margin: 0;
+  padding: 12px var(--mantine-spacing-md);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}

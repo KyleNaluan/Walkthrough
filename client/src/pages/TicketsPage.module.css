@@ -1,0 +1,38 @@
+.tabs {
+  margin-bottom: 12px;
+}
+
+/* The dashboard count the list was opened from, and the way out of it. */
+.showing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding: 0 4px 0 var(--mantine-spacing-md);
+  border-radius: var(--wt-radius-control);
+  background: var(--wt-color-primary-tint);
+}
+
+.showingLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0;
+  color: var(--wt-color-brand);
+  font-size: var(--wt-font-size-meta);
+  font-weight: 650;
+}
+
+/* On a phone the button wraps under the label, so it keeps to the right. */
+.showAll {
+  margin-left: auto;
+}
+
+@media (max-width: 30em) {
+  .showingLabel {
+    padding-bottom: 0;
+  }
+}

@@ -120,10 +120,11 @@ describe('inspector dashboard (story 28)', () => {
 describe('the ticket list opened from a count (story 28)', () => {
   it('shows all tickets again, keeping the status filter, after Show all tickets (AC 28.3)', async () => {
     const fetch = stubApi({
-      '/api/tickets?status=open&show=overdue': [summary(4, 'Cooler at 48°F')],
-      '/api/tickets?status=open': [
+      '/api/tickets?show=overdue': [summary(4, 'Cooler at 48°F')],
+      '/api/tickets': [
         summary(4, 'Cooler at 48°F'),
         summary(5, 'Grease on hood filters'),
+        {...summary(6, 'Mop sink leaking'), status: 'resolved'},
       ],
     });
     renderWithAuth(<AppRoutes />, {
@@ -136,10 +137,12 @@ describe('the ticket list opened from a count (story 28)', () => {
       await screen.findByText('Grease on hood filters'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/^Showing:/)).not.toBeInTheDocument();
-    expect(fetch).toHaveBeenLastCalledWith(
-      '/api/tickets?status=open',
-      expect.anything(),
-    );
+    expect(fetch).toHaveBeenLastCalledWith('/api/tickets', expect.anything());
+    // Still open only.
+    expect(screen.queryByText('Mop sink leaking')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {name: 'Open 2', pressed: true}),
+    ).toBeInTheDocument();
   });
 
   it('says so when nothing is left in the count', async () => {

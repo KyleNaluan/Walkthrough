@@ -1,0 +1,51 @@
+/*
+ * A form split into panels: the fields of each panel in a column (two side
+ * by side from 48em with data-two), and the form's actions under the panels.
+ */
+.fields {
+  display: grid;
+  gap: 14px;
+  padding: var(--mantine-spacing-md);
+}
+
+@media (min-width: 48em) {
+  .fields {
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .fields[data-two] {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.link {
+  width: fit-content;
+  font-size: var(--wt-font-size-small);
+  font-weight: 550;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+@media (min-width: 48em) {
+  .actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* An error above the actions keeps the space a panel would. */
+.error {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 48em) {
+  .error {
+    margin-bottom: 20px;
+  }
+}

@@ -1,12 +1,15 @@
-import {Group, Paper, Stack, Text, UnstyledButton} from '@mantine/core';
-import {IconBell} from '@tabler/icons-react';
 import {useNavigate} from 'react-router';
 import {apiPost} from '../api';
-import {LoadFailed, Loading} from '../components/ui/LoadState';
-import {PageHeader} from '../components/ui/PageHeader';
+import {Empty} from '../components/ui/Empty';
+import {Notice} from '../components/ui/Notice';
+import {PageTitle} from '../components/ui/PageTitle';
+import {Panel} from '../components/ui/Panel';
+import {RowButton, RowList} from '../components/ui/RowList';
+import {SkeletonRows} from '../components/ui/SkeletonRows';
 import {formatDate, formatDateTime} from '../lib/format';
 import {useApi} from '../lib/useApi';
 import type {Notification, NotificationKind} from '../types';
+import classes from './NotificationsPage.module.css';
 
 const TITLE: Record<NotificationKind, string> = {
   new_finding: 'New finding',
@@ -25,7 +28,11 @@ function title(notification: Notification): string {
     : TITLE[notification.kind];
 }
 
-function Row({
+/**
+ * One notification. An unread one has a navy edge and a bold title, and
+ * says so to screen readers.
+ */
+function NotificationRow({
   notification,
   onOpen,
 }: {
@@ -34,40 +41,22 @@ function Row({
 }) {
   const unread = !notification.readAt;
   return (
-    <UnstyledButton
+    <RowButton
       onClick={onOpen}
-      p="md"
-      mih={42}
-      w="100%"
-      aria-label={`${unread ? 'Unread: ' : ''}${title(notification)}: ${notification.ticketDescription}`}
-      style={{borderBottom: '1px solid var(--mantine-color-gray-2)'}}
+      edge={unread ? 'unread' : undefined}
+      label={`${unread ? 'Unread: ' : ''}${title(notification)}: ${notification.ticketDescription}`}
     >
-      <Group wrap="nowrap" align="flex-start" gap="sm">
-        <Text
-          component="span"
-          c={unread ? 'red' : 'transparent'}
-          fz="lg"
-          lh={1}
-          aria-hidden
-        >
-          ●
-        </Text>
-        <Stack gap={2} miw={0} style={{flex: 1}}>
-          <Group justify="space-between" gap="xs" wrap="wrap">
-            <Text fw={unread ? 700 : 500}>{title(notification)}</Text>
-            <Text ff="monospace" fz="xs" c="dimmed">
-              {formatDateTime(notification.createdAt)}
-            </Text>
-          </Group>
-          <Text fz="sm" lineClamp={2}>
-            {notification.ticketDescription}
-          </Text>
-          <Text fz="xs" c="dimmed">
-            {notification.storeName}
-          </Text>
-        </Stack>
-      </Group>
-    </UnstyledButton>
+      <span className={classes.row} data-unread={unread || undefined}>
+        <span className={classes.title}>{title(notification)}</span>
+        <span className={classes.time}>
+          {formatDateTime(notification.createdAt)}
+        </span>
+        <span className={classes.description}>
+          {notification.ticketDescription}
+        </span>
+        <span className={classes.store}>{notification.storeName}</span>
+      </span>
+    </RowButton>
   );
 }
 
@@ -94,34 +83,37 @@ export function NotificationsPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow={
+      <PageTitle
+        title="Notifications"
+        sub={
           loaded.status === 'done' ? `${loaded.data.unread} unread` : undefined
         }
-        title="Notifications"
       />
-      {loaded.status === 'loading' && <Loading />}
+      {loaded.status === 'loading' && (
+        <Panel>
+          <SkeletonRows rows={4} />
+        </Panel>
+      )}
       {loaded.status === 'error' && (
-        <LoadFailed message={loaded.error.message} />
+        <Notice tone="bad" title="The notifications could not be loaded">
+          {loaded.error.message}
+        </Notice>
       )}
       {loaded.status === 'done' &&
         (loaded.data.notifications.length === 0 ? (
-          <Paper p="lg">
-            <Group justify="center" gap="xs" c="dimmed">
-              <IconBell size={18} />
-              <Text>No notifications yet</Text>
-            </Group>
-          </Paper>
+          <Empty title="No notifications yet" />
         ) : (
-          <Paper p={0} style={{overflow: 'hidden'}}>
-            {loaded.data.notifications.map((notification) => (
-              <Row
-                key={notification.id}
-                notification={notification}
-                onOpen={() => void open(notification)}
-              />
-            ))}
-          </Paper>
+          <Panel>
+            <RowList label="Notifications">
+              {loaded.data.notifications.map((notification) => (
+                <NotificationRow
+                  key={notification.id}
+                  notification={notification}
+                  onOpen={() => void open(notification)}
+                />
+              ))}
+            </RowList>
+          </Panel>
         ))}
     </>
   );

@@ -1,0 +1,28 @@
+/* Facts joined by a middle dot. A fact moves to a new line before it
+   breaks, and only breaks inside when it is wider than the whole line. The
+   fact that starts a line has its dot cut off by the negative margin. */
+.facts {
+  overflow: hidden;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 0 -19px;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  min-width: 0;
+}
+
+.fact::before {
+  display: inline-block;
+  width: 19px;
+  color: #adb5bd;
+  font-weight: 400;
+  text-align: center;
+  /* Screen readers skip the dot. */
+  content: '·' / '';
+}

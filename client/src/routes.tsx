@@ -3,7 +3,9 @@ import {Navigate, Route, Routes} from 'react-router';
 import {ProtectedRoute} from './auth/ProtectedRoute';
 import {landingPathFor, useAuth} from './auth/useAuth';
 import {Layout} from './components/Layout';
-import {Loading} from './components/ui/LoadState';
+import {Panel} from './components/ui/Panel';
+import {SkeletonRows} from './components/ui/SkeletonRows';
+import {AccountPage} from './pages/AccountPage';
 import {DashboardPage} from './pages/DashboardPage';
 import {LoginPage} from './pages/LoginPage';
 import {NewOwnerPage} from './pages/NewOwnerPage';
@@ -28,6 +30,13 @@ const TicketDetailPage = lazy(() =>
   })),
 );
 
+/** Shown while a page that loads on first visit arrives. */
+const pageLoading = (
+  <Panel>
+    <SkeletonRows rows={4} />
+  </Panel>
+);
+
 function Home() {
   const {user} = useAuth();
   return <Navigate to={user ? landingPathFor(user.role) : '/login'} replace />;
@@ -48,7 +57,7 @@ export function AppRoutes() {
           <Route
             path="/inspections/:inspectionId"
             element={
-              <Suspense fallback={<Loading />}>
+              <Suspense fallback={pageLoading}>
                 <InspectionPage />
               </Suspense>
             }
@@ -56,10 +65,11 @@ export function AppRoutes() {
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/owners/new" element={<NewOwnerPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route
             path="/tickets/:ticketId"
             element={
-              <Suspense fallback={<Loading />}>
+              <Suspense fallback={pageLoading}>
                 <TicketDetailPage />
               </Suspense>
             }

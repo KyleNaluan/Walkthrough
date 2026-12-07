@@ -1,0 +1,45 @@
+/* The number, then what it counts, then the way in. */
+.count {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.value {
+  color: var(--wt-color-primary);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.value[data-zero] {
+  color: var(--wt-color-faint);
+}
+
+.value[data-red] {
+  color: var(--wt-color-red);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-body);
+  font-weight: 650;
+}
+
+.hint {
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-meta);
+}
+
+.chevron {
+  color: var(--wt-color-faint);
+}

@@ -1,0 +1,124 @@
+.item + .item {
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.item[data-overdue] {
+  background: var(--wt-color-red-tint);
+  box-shadow: inset 3px 0 0 var(--wt-color-red);
+}
+
+/* Phones: description, then severity and status, then due date and record.
+   Wider: severity, description over status, due date, record. */
+.ticket {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'desc desc desc'
+    'sev status status'
+    'due due rec';
+  gap: 6px 10px;
+  align-items: center;
+  min-height: 42px;
+  padding: 12px var(--mantine-spacing-md);
+  color: inherit;
+  font-size: var(--wt-font-size-meta);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* With the store, a phone row gives the store where the record was; the
+   record stays on the ticket's own page. */
+.ticket[data-store] {
+  grid-template-areas:
+    'desc desc desc'
+    'sev status status'
+    'store store due';
+}
+
+.ticket[data-store] .due {
+  text-align: right;
+}
+
+.ticket[data-store] .record {
+  display: none;
+}
+
+@media (min-width: 62em) {
+  .ticket {
+    grid-template-columns: 72px minmax(0, 1fr) 140px 64px;
+    grid-template-areas:
+      'sev desc due rec'
+      'sev status due rec';
+    gap: 2px 14px;
+  }
+
+  .ticket[data-store] {
+    grid-template-columns: 72px minmax(0, 1fr) 190px 140px 64px;
+    grid-template-areas:
+      'sev desc store due rec'
+      'sev status store due rec';
+  }
+
+  .ticket[data-store] .due {
+    text-align: left;
+  }
+
+  .ticket[data-store] .record {
+    display: block;
+  }
+}
+
+.ticket:hover .description {
+  color: var(--wt-color-primary);
+  text-decoration: underline;
+}
+
+.ticket:focus-visible {
+  outline: 2px solid var(--wt-color-primary);
+  outline-offset: -2px;
+}
+
+.severity {
+  grid-area: sev;
+  display: flex;
+}
+
+.description {
+  grid-area: desc;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.status {
+  grid-area: status;
+  color: var(--wt-color-dim);
+}
+
+.store {
+  grid-area: store;
+  overflow: hidden;
+  color: var(--wt-color-dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.due {
+  grid-area: due;
+  color: var(--wt-color-dim);
+}
+
+.record {
+  grid-area: rec;
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.red {
+  color: var(--wt-color-red);
+  font-weight: 650;
+}

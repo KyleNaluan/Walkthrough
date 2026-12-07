@@ -1,0 +1,32 @@
+.form {
+  display: grid;
+  gap: 14px;
+  padding: var(--mantine-spacing-md);
+}
+
+/* Deadline and photo side by side once there is room. */
+.pair {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 48em) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 48em) {
+  .actions {
+    flex-direction: row;
+  }
+
+  .actions > * {
+    min-width: 12rem;
+  }
+}

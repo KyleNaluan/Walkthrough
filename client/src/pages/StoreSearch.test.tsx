@@ -4,6 +4,7 @@ import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
 import {stubApi} from '../test/stubApi';
 import {inspector, owner, stores} from '../test/users';
+import {atDesktopWidth} from '../test/viewport';
 
 /** The store rows shown, by name. */
 function shownStores(): string[] {
@@ -26,6 +27,16 @@ describe('store search (story 19)', () => {
     search('rIvEr');
     expect(shownStores()).toEqual(['River Market']);
     expect(screen.getByText('1 of 3 stores')).toBeInTheDocument();
+  });
+
+  it('filters the table the same way on a desktop (AC 19.1)', async () => {
+    atDesktopWidth();
+    stubApi({'/api/stores': stores});
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores'});
+    await screen.findByText('3 stores');
+    search('rIvEr');
+    expect(shownStores()).toEqual(['River Market']);
+    expect(screen.getAllByRole('row')).toHaveLength(2);
   });
 
   it('lists stores whose address matches (AC 19.1)', async () => {
@@ -86,16 +97,22 @@ describe('store search (story 19)', () => {
     const fetch = stubApi({'/api/stores': stores.slice(0, 2)});
     renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
     await screen.findByText('2 stores');
+    // The bell asks for its unread count on every page (story 27).
+    const asked = () =>
+      fetch.mock.calls
+        .map(([path]) => path)
+        .filter((path) => path !== '/api/notifications/unread-count');
+    // The list, then one summary for each of the owner's own stores.
+    expect(asked()).toEqual([
+      '/api/stores',
+      '/api/stores/1/summary',
+      '/api/stores/2/summary',
+    ]);
     search('River');
     expect(screen.getByText('No stores match')).toBeInTheDocument();
     expect(screen.queryByText('River Market')).not.toBeInTheDocument();
-    // Searching asks the server for nothing new. (The header's bell asks for
-    // its unread count on every page, story 27.)
-    expect(
-      fetch.mock.calls
-        .map(([path]) => path)
-        .filter((path) => path !== '/api/notifications/unread-count'),
-    ).toEqual(['/api/stores']);
+    // Searching asks the server for nothing new.
+    expect(asked()).toHaveLength(3);
   });
 
   it('keeps the search when coming back to the list', async () => {

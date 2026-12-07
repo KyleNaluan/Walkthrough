@@ -25,16 +25,17 @@ const validValues = {
   ownerId: owner2.id,
 };
 
+/** The owner select, found by role since the "Owner" panel shares its name. */
+const ownerSelect = () => screen.getByRole('combobox', {name: /^Owner/});
+
 function fill(values: Partial<Record<string, string>>) {
-  const labels: Record<string, RegExp> = {
-    name: /^Name/,
-    address: /^Address/,
-    ownerId: /^Owner/,
+  const fields: Record<string, () => HTMLElement> = {
+    name: () => screen.getByLabelText(/^Name/),
+    address: () => screen.getByLabelText(/^Address/),
+    ownerId: ownerSelect,
   };
   for (const [field, value] of Object.entries(values)) {
-    fireEvent.change(screen.getByLabelText(labels[field]), {
-      target: {value},
-    });
+    fireEvent.change(fields[field](), {target: {value}});
   }
 }
 
@@ -57,7 +58,7 @@ describe('NewStorePage (story 23)', () => {
       'POST /api/stores': {id: 42, ...validValues},
     });
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/new'});
-    await screen.findByLabelText(/^Owner/);
+    await screen.findByRole('combobox', {name: /^Owner/});
     fill({...validValues, name: '  Corner Deli '});
     submit();
     expect(
@@ -71,13 +72,35 @@ describe('NewStorePage (story 23)', () => {
     // Cleared for the next store.
     expect(screen.getByLabelText(/^Name/)).toHaveValue('');
     expect(screen.getByLabelText(/^Address/)).toHaveValue('');
-    expect(screen.getByLabelText(/^Owner/)).toHaveValue('');
+    expect(ownerSelect()).toHaveValue('');
+  });
+
+  it('groups the fields in Store and Owner panels, under a way back to stores', async () => {
+    stubApi({'/api/users/store-owners': owners});
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/new'});
+    const ownerPanel = await screen.findByRole('region', {name: 'Owner'});
+    expect(within(ownerPanel).getByRole('combobox')).toBe(ownerSelect());
+    expect(
+      within(ownerPanel).getByRole('link', {name: /Add an owner$/}),
+    ).toHaveAttribute('href', '/owners/new');
+    const storePanel = screen.getByRole('region', {name: 'Store'});
+    expect(within(storePanel).getByLabelText(/^Name/)).toBeInTheDocument();
+    expect(within(storePanel).getByLabelText(/^Address/)).toBeInTheDocument();
+    const crumbs = screen.getByRole('navigation', {name: 'Breadcrumb'});
+    expect(within(crumbs).getByRole('link', {name: 'Stores'})).toHaveAttribute(
+      'href',
+      '/stores',
+    );
+    expect(within(crumbs).getByText('Add store')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it('locks the fields while the store is saving (AC 23.1)', async () => {
     const fetch = stubApi({'/api/users/store-owners': owners});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/new'});
-    await screen.findByLabelText(/^Owner/);
+    await screen.findByRole('combobox', {name: /^Owner/});
     let respond: (res: Response) => void = () => {};
     fetch.mockImplementationOnce(
       () => new Promise<Response>((resolve) => (respond = resolve)),
@@ -86,7 +109,7 @@ describe('NewStorePage (story 23)', () => {
     submit();
     expect(screen.getByLabelText(/^Name/)).toBeDisabled();
     expect(screen.getByLabelText(/^Address/)).toBeDisabled();
-    expect(screen.getByLabelText(/^Owner/)).toBeDisabled();
+    expect(ownerSelect()).toBeDisabled();
     await act(async () =>
       respond(Response.json({id: 42, ...validValues}, {status: 201})),
     );
@@ -102,20 +125,20 @@ describe('NewStorePage (story 23)', () => {
       'POST /api/stores': Response.json({error: STORE_TAKEN}, {status: 409}),
     });
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/new'});
-    await screen.findByLabelText(/^Owner/);
+    await screen.findByRole('combobox', {name: /^Owner/});
     fill(validValues);
     submit();
     expect(await screen.findByText(STORE_TAKEN)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Name/)).toHaveValue('Corner Deli');
     expect(screen.getByLabelText(/^Address/)).toHaveValue('1 Main St');
-    expect(screen.getByLabelText(/^Owner/)).toHaveValue(owner2.id);
+    expect(ownerSelect()).toHaveValue(owner2.id);
     expect(screen.queryByText(/Store added/)).not.toBeInTheDocument();
   });
 
   it('marks every empty field as required and sends nothing (AC 23.4)', async () => {
     const fetch = stubApi({'/api/users/store-owners': owners});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/new'});
-    await screen.findByLabelText(/^Owner/);
+    await screen.findByRole('combobox', {name: /^Owner/});
     fill({name: '   '});
     submit();
     expect(screen.getByText('Name is required')).toBeInTheDocument();
@@ -127,7 +150,7 @@ describe('NewStorePage (story 23)', () => {
   it('offers only store owner accounts as owners (AC 23.5)', async () => {
     stubApi({'/api/users/store-owners': owners});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/new'});
-    const select = await screen.findByLabelText(/^Owner/);
+    const select = await screen.findByRole('combobox', {name: /^Owner/});
     expect(
       within(select)
         .getAllByRole('option')
@@ -151,14 +174,11 @@ describe('NewStorePage (story 23)', () => {
       ),
     });
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/stores/new'});
-    await screen.findByLabelText(/^Owner/);
+    await screen.findByRole('combobox', {name: /^Owner/});
     fill(validValues);
     submit();
     expect(await screen.findByText(OWNER_NOT_STORE_OWNER)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Owner/)).toHaveAttribute(
-      'aria-invalid',
-      'true',
-    );
+    expect(ownerSelect()).toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText(/Store added/)).not.toBeInTheDocument();
   });
 
@@ -180,7 +200,7 @@ describe('NewStorePage (story 23)', () => {
   it('shows a store owner "Access denied", no form and no owner list request (AC 23.6)', () => {
     const fetch = stubApi({});
     renderWithAuth(<AppRoutes />, {user: owner, route: '/stores/new'});
-    expect(screen.getByText('Access denied')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Access denied');
     expect(
       screen.queryByRole('button', {name: 'Add store'}),
     ).not.toBeInTheDocument();

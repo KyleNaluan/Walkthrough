@@ -1,8 +1,7 @@
-import {Badge, Box, Flex, Group, Stack, Text, Timeline} from '@mantine/core';
 import type {ReactNode} from 'react';
 import {apiGet} from '../../api';
 import {formatDate, formatDateTime} from '../../lib/format';
-import {recordNumber} from '../../status';
+import {ROLE_LABEL, recordNumber} from '../../status';
 import type {
   ExtensionRequest,
   FixReview,
@@ -13,39 +12,44 @@ import type {
   TicketDetail,
 } from '../../types';
 import {Photo} from '../Photo';
+import {Panel} from '../ui/Panel';
+import {Tag, type TagTone} from '../ui/Tag';
+import classes from './TicketTimeline.module.css';
 
-const DECISION: Record<ReviewDecision, {label: string; color: string}> = {
-  approved: {label: 'Approved', color: 'green'},
-  changes_requested: {label: 'Changes requested', color: 'red'},
-  reinspection_scheduled: {label: 'Re-inspection scheduled', color: 'grape'},
+const DECISION: Record<ReviewDecision, {label: string; tone: TagTone}> = {
+  approved: {label: 'Approved', tone: 'pass'},
+  changes_requested: {label: 'Changes requested', tone: 'fail'},
+  reinspection_scheduled: {label: 'Re-inspection scheduled', tone: 'info'},
 };
 
-const OUTCOME: Record<ReinspectionOutcome, {label: string; color: string}> = {
-  pending: {label: 'Re-inspection due', color: 'grape'},
-  passed: {label: 'Re-inspection passed', color: 'green'},
-  failed: {label: 'Re-inspection failed', color: 'red'},
+const OUTCOME: Record<ReinspectionOutcome, string> = {
+  pending: 'Re-inspection due',
+  passed: 'Re-inspection passed',
+  failed: 'Re-inspection failed',
 };
+
+/** Someone's own words, such as a fix, a reason or a comment. */
+function Said({children}: {children: ReactNode}) {
+  return <p className={classes.said}>{children}</p>;
+}
+
+/** A note on where things stand, such as "Waiting for review". */
+function Note({children}: {children: ReactNode}) {
+  return <p className={classes.note}>{children}</p>;
+}
 
 function Review({review}: {review: FixReview}) {
-  const {label, color} = DECISION[review.decision];
+  const {label, tone} = DECISION[review.decision];
   return (
-    <Box
-      pl="sm"
-      style={{borderLeft: `3px solid var(--mantine-color-${color}-6)`}}
-    >
-      <Group gap="xs" wrap="wrap">
-        <Badge color={color} variant="light">
-          {label}
-        </Badge>
-        <Text fz="sm">
-          by {review.reviewerName} ·{' '}
-          <Text span ff="monospace" fz="xs">
-            {formatDateTime(review.reviewedAt)}
-          </Text>
-        </Text>
-      </Group>
-      {review.comment && <Text mt={4}>{review.comment}</Text>}
-    </Box>
+    <div className={classes.review}>
+      <p className={classes.reviewHead}>
+        <Tag tone={tone}>{label}</Tag>
+        <span>
+          by {review.reviewerName} · {formatDateTime(review.reviewedAt)}
+        </span>
+      </p>
+      {review.comment && <Said>{review.comment}</Said>}
+    </div>
   );
 }
 
@@ -60,8 +64,8 @@ function Fix({
 }) {
   return (
     <>
-      <Text>{fix.description}</Text>
-      <Box maw={360}>
+      <Said>{fix.description}</Said>
+      <div className={classes.photo}>
         <Photo
           alt={`Photo for fix ${number}`}
           src={() =>
@@ -70,13 +74,11 @@ function Fix({
             ).then((res) => res.url)
           }
         />
-      </Box>
+      </div>
       {fix.review ? (
         <Review review={fix.review} />
       ) : (
-        <Text fz="sm" c="dimmed">
-          Waiting for review
-        </Text>
+        <Note>Waiting for review</Note>
       )}
     </>
   );
@@ -101,13 +103,13 @@ interface Entry {
   label: string;
   title: string;
   date: string;
-  color?: string;
+  /** Who did it, such as "by Jordan Reyes", or their role. */
+  who?: ReactNode;
   body?: ReactNode;
 }
 
 function reinspectionEntry(reinspection: Reinspection, number: number): Entry {
   const {visit} = reinspection;
-  const {label, color} = OUTCOME[reinspection.outcome];
   return {
     key: `reinspection-${reinspection.id}`,
     // Never before the review that scheduled it.
@@ -116,15 +118,14 @@ function reinspectionEntry(reinspection: Reinspection, number: number): Entry {
       visit ? microseconds(visit.startedAt) : 0,
     ),
     label: `Re-inspection ${number}`,
-    title: label,
+    title: OUTCOME[reinspection.outcome],
     date: visit
       ? formatDateTime(visit.startedAt)
       : `Due ${formatDate(reinspection.scheduledFor)}`,
-    color,
-    body: visit && (
-      <Text fz="sm">
+    who: visit && (
+      <>
         {recordNumber('INS', visit.inspectionId)} by {visit.inspectorName}
-      </Text>
+      </>
     ),
   };
 }
@@ -133,27 +134,14 @@ function reinspectionEntry(reinspection: Reinspection, number: number): Entry {
 function ExtensionAsked({request}: {request: ExtensionRequest}) {
   return (
     <>
-      <Text fz="sm">
-        From{' '}
-        <Text span ff="monospace" fz="sm">
-          {formatDate(request.previousDeadline)}
-        </Text>{' '}
-        to{' '}
-        <Text span ff="monospace" fz="sm" fw={600}>
-          {formatDate(request.requestedDeadline)}
-        </Text>{' '}
-        · by {request.requesterName}
-      </Text>
-      <Text>{request.reason}</Text>
-      {request.status === 'pending' && (
-        <Text fz="sm" c="dimmed">
-          Waiting for a decision
-        </Text>
-      )}
+      <p className={classes.line}>
+        From {formatDate(request.previousDeadline)} to{' '}
+        <b>{formatDate(request.requestedDeadline)}</b>
+      </p>
+      <Said>{request.reason}</Said>
+      {request.status === 'pending' && <Note>Waiting for a decision</Note>}
       {request.status === 'closed' && (
-        <Text fz="sm" c="dimmed">
-          Closed without a decision when the ticket was resolved
-        </Text>
+        <Note>Closed without a decision when the ticket was resolved</Note>
       )}
     </>
   );
@@ -165,18 +153,17 @@ function ExtensionDecided({request}: {request: ExtensionRequest}) {
   if (!decision) return null;
   return (
     <>
-      <Text fz="sm">
+      <p className={classes.line}>
         {request.status === 'approved' ? 'Deadline moved to' : 'Deadline stays'}{' '}
-        <Text span ff="monospace" fz="sm" fw={600}>
+        <b>
           {formatDate(
             request.status === 'approved'
               ? request.requestedDeadline
               : request.previousDeadline,
           )}
-        </Text>{' '}
-        · by {decision.deciderName}
-      </Text>
-      {decision.comment && <Text>{decision.comment}</Text>}
+        </b>
+      </p>
+      {decision.comment && <Said>{decision.comment}</Said>}
     </>
   );
 }
@@ -190,7 +177,7 @@ function extensionEntries(requests: ExtensionRequest[]): Entry[] {
       label: `Extension request ${index + 1}`,
       title: 'Extension requested',
       date: formatDateTime(request.requestedAt),
-      color: 'yellow',
+      who: `by ${request.requesterName}`,
       body: <ExtensionAsked request={request} />,
     };
     if (!request.decision) return [asked];
@@ -203,7 +190,7 @@ function extensionEntries(requests: ExtensionRequest[]): Entry[] {
         label: `Extension decision ${index + 1}`,
         title: approved ? 'Extension approved' : 'Extension denied',
         date: formatDateTime(request.decision.decidedAt),
-        color: approved ? 'green' : 'red',
+        who: `by ${request.decision.deciderName}`,
         body: <ExtensionDecided request={request} />,
       },
     ];
@@ -223,6 +210,8 @@ function entries(ticket: TicketDetail): Entry[] {
       label: 'Finding',
       title: 'Finding recorded',
       date: formatDateTime(ticket.recordedAt),
+      // The ticket carries no names for these two, so the role stands in.
+      who: ROLE_LABEL.inspector,
     },
     ...ticket.fixes.map((fix, index) => ({
       key: `fix-${fix.id}`,
@@ -230,6 +219,7 @@ function entries(ticket: TicketDetail): Entry[] {
       label: `Fix ${index + 1}`,
       title: `Fix ${index + 1} submitted`,
       date: formatDateTime(fix.submittedAt),
+      who: ROLE_LABEL.store_owner,
       body: <Fix ticketId={ticket.id} fix={fix} number={index + 1} />,
     })),
     ...ticket.reinspections.map((reinspection, index) =>
@@ -252,7 +242,6 @@ function acknowledgementEntries(ticket: TicketDetail): Entry[] {
       label: 'Acknowledgement',
       title: `Acknowledged by ${acknowledgement.ownerName}`,
       date: formatDateTime(acknowledgement.acknowledgedAt),
-      color: 'teal',
     },
   ];
 }
@@ -267,7 +256,7 @@ function findingChangeEntries(ticket: TicketDetail): Entry[] {
       label: 'Finding edit',
       title: 'Finding edited',
       date: formatDateTime(ticket.edit.editedAt),
-      body: <Text fz="sm">by {ticket.edit.inspectorName}</Text>,
+      who: `by ${ticket.edit.inspectorName}`,
     });
   }
   if (ticket.withdrawal) {
@@ -277,62 +266,34 @@ function findingChangeEntries(ticket: TicketDetail): Entry[] {
       label: 'Withdrawal',
       title: 'Finding withdrawn',
       date: formatDateTime(ticket.withdrawal.withdrawnAt),
-      color: 'gray',
-      body: (
-        <>
-          <Text fz="sm">by {ticket.withdrawal.inspectorName}</Text>
-          <Text>{ticket.withdrawal.reason}</Text>
-        </>
-      ),
+      who: `by ${ticket.withdrawal.inspectorName}`,
+      body: <Said>{ticket.withdrawal.reason}</Said>,
     });
   }
   return changes;
 }
 
-/** A ticket's history, oldest first (story 13). */
+/**
+ * A ticket's history in its own panel, oldest first (story 13). Each event
+ * is a group named by what it is, such as "Fix 2", with its time beside the
+ * title.
+ */
 export function TicketTimeline({ticket}: {ticket: TicketDetail}) {
   const items = entries(ticket);
   return (
-    <Timeline active={items.length - 1} bulletSize={14} lineWidth={2}>
-      {items.map((item) => (
-        <Timeline.Item
-          key={item.key}
-          role="group"
-          aria-label={item.label}
-          // Colour only the bullet, so the line stays one colour.
-          styles={
-            item.color
-              ? {
-                  itemBullet: {
-                    borderColor: `var(--mantine-color-${item.color}-filled)`,
-                  },
-                }
-              : undefined
-          }
-          title={
-            <Flex
-              direction={{base: 'column', xs: 'row'}}
-              justify="space-between"
-              align={{base: 'flex-start', xs: 'baseline'}}
-              gap={{base: 6, xs: 'md'}}
-            >
-              {/* lh 1 centres the title on its bullet. */}
-              <Text fw={700} lh={1}>
-                {item.title}
-              </Text>
-              <Text ff="monospace" fz="xs" c="dimmed" lh={1}>
-                {item.date}
-              </Text>
-            </Flex>
-          }
-        >
-          {item.body && (
-            <Stack gap="xs" mt={4}>
-              {item.body}
-            </Stack>
-          )}
-        </Timeline.Item>
-      ))}
-    </Timeline>
+    <Panel title="Timeline" count={items.length} sub="Oldest first">
+      <ol className={classes.list}>
+        {items.map((item) => (
+          <li key={item.key} className={classes.item}>
+            <div role="group" aria-label={item.label} className={classes.event}>
+              <p className={classes.title}>{item.title}</p>
+              <span className={classes.when}>{item.date}</span>
+              {item.who && <p className={classes.who}>{item.who}</p>}
+              {item.body && <div className={classes.body}>{item.body}</div>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }

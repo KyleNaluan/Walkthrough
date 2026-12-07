@@ -1,0 +1,142 @@
+/* The header: flags, the finding as the title, then its store and record. */
+.head {
+  padding: 18px var(--mantine-spacing-md) 16px;
+}
+
+@media (min-width: 48em) {
+  .head {
+    padding: 20px 20px 18px;
+  }
+}
+
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.flags > li {
+  display: flex;
+}
+
+.status {
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.title {
+  margin: 0;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-h1-phone);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48em) {
+  .title {
+    font-size: var(--wt-font-size-h1);
+  }
+}
+
+.sub {
+  margin: 4px 0 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+/* An inline link whose tap area is 42px tall without moving the line. */
+.store {
+  display: inline-block;
+  margin: -11px 0;
+  padding: 11px 0;
+  color: var(--wt-color-primary);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--wt-color-control);
+  text-underline-offset: 3px;
+}
+
+.store:hover {
+  text-decoration-color: currentColor;
+}
+
+.mono {
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+}
+
+.strip {
+  padding: 11px var(--mantine-spacing-md);
+  border-top: 1px solid var(--wt-color-line);
+  background: var(--wt-color-panel-soft);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 48em) {
+  .strip {
+    padding: 11px 20px;
+  }
+}
+
+.strip b {
+  color: var(--wt-color-ink);
+  font-weight: 650;
+}
+
+.red {
+  color: var(--wt-color-red);
+  font-weight: 650;
+}
+
+/* The finding beside the timeline and the next step on a desktop; on phones
+   it comes first, as it is first in the page. */
+@media (min-width: 62em) {
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas: 'main side';
+    gap: 20px;
+    align-items: start;
+  }
+
+  .main {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  .side {
+    grid-area: side;
+  }
+}
+
+.findingFoot {
+  display: grid;
+  gap: 10px;
+  padding: 12px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px var(--mantine-spacing-md);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.note > svg {
+  flex: none;
+  margin-top: 1px;
+}

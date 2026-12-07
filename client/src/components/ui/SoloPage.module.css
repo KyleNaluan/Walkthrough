@@ -1,0 +1,76 @@
+/* One centered panel on the grey page, high on a phone and mid-page on a desktop. */
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 48px var(--mantine-spacing-md) 32px;
+}
+
+@media (min-width: 48em) {
+  .page {
+    justify-content: center;
+    padding-top: 32px;
+  }
+}
+
+.box {
+  width: 100%;
+  max-width: 400px;
+}
+
+.box > * {
+  margin-bottom: 0;
+}
+
+.pad {
+  padding: 24px;
+}
+
+.word {
+  margin: 0 0 22px;
+  color: var(--wt-color-brand);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.record {
+  margin: 0 0 6px;
+  color: var(--wt-color-faint);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-h1-phone);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 48em) {
+  .title {
+    font-size: var(--wt-font-size-h1);
+  }
+}
+
+.sub {
+  margin: 3px 0 20px;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+  line-height: 1.45;
+}
+
+.foot {
+  max-width: 400px;
+  margin: 14px 0 0;
+  color: var(--wt-color-dim);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  text-align: center;
+}

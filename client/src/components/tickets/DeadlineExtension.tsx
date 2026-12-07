@@ -1,18 +1,8 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  SimpleGrid,
-  Stack,
-  Text,
-  Textarea,
-} from '@mantine/core';
+import {Button, Textarea} from '@mantine/core';
 import {DateInput} from '@mantine/dates';
 import {useForm} from '@mantine/form';
 import {
-  IconAlertCircle,
   IconCalendarPlus,
-  IconCalendarTime,
   IconCheck,
   IconHourglass,
   IconX,
@@ -25,7 +15,10 @@ import {pendingExtension} from '../../lib/extensions';
 import {formatDate} from '../../lib/format';
 import {parseDate, today} from '../../lib/today';
 import type {ExtensionRequest, TicketDetail} from '../../types';
-import {Section} from '../ui/Section';
+import {Callout} from '../ui/Callout';
+import {Panel} from '../ui/Panel';
+import {Tag} from '../ui/Tag';
+import classes from './TicketPanel.module.css';
 
 const NOT_LATER = 'New deadline must be after the current one';
 const IN_PAST = 'New deadline cannot be in the past';
@@ -35,15 +28,7 @@ const DENY_COMMENT = 'A comment is required to deny a request';
 
 /** Shown next to the status while a request waits for an inspector. */
 export function ExtensionBadge() {
-  return (
-    <Badge
-      color="yellow"
-      variant="outline"
-      leftSection={<IconCalendarTime size={12} />}
-    >
-      Extension requested
-    </Badge>
-  );
+  return <Tag tone="info">Extension requested</Tag>;
 }
 
 /**
@@ -99,7 +84,7 @@ function RequestExtensionForm({
 
   return (
     <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
-      <Stack>
+      <div className={classes.body}>
         <DateInput
           label="New deadline"
           description={`Current deadline: ${formatDate(ticket.deadline)}`}
@@ -119,25 +104,16 @@ function RequestExtensionForm({
           disabled={busy}
           {...form.getInputProps('reason')}
         />
-        {error && (
-          <Alert
-            color="red"
-            variant="light"
-            icon={<IconAlertCircle size={18} />}
-          >
-            {error}
-          </Alert>
-        )}
-        {/* Side by side when there is room; stacked on narrow phones. */}
-        <SimpleGrid cols={{base: 1, xs: 2}} spacing="sm">
+        {error && <Callout tone="bad">{error}</Callout>}
+        <div className={classes.pair}>
           <Button type="submit" loading={busy}>
             Send request
           </Button>
           <Button variant="default" disabled={busy} onClick={onCancel}>
             Cancel
           </Button>
-        </SimpleGrid>
-      </Stack>
+        </div>
+      </div>
     </form>
   );
 }
@@ -156,60 +132,64 @@ function OwnerExtension({
 
   if (pending) {
     return (
-      <Section title="Deadline extension">
-        <Alert
-          color="yellow"
-          variant="light"
-          icon={<IconHourglass size={18} />}
-          title={`Extension to ${formatDate(pending.requestedDeadline)} requested`}
-        >
-          Waiting for an inspector to decide. The deadline stays{' '}
-          {formatDate(ticket.deadline)} until then.
-        </Alert>
-      </Section>
+      <Panel title="Deadline extension">
+        <div className={classes.body}>
+          <Callout
+            tone="wait"
+            icon={<IconHourglass size={18} aria-hidden />}
+            title={`Extension to ${formatDate(pending.requestedDeadline)} requested`}
+          >
+            Waiting for an inspector to decide. The deadline stays{' '}
+            {formatDate(ticket.deadline)} until then.
+          </Callout>
+        </div>
+      </Panel>
     );
   }
   // A closed ticket's deadline no longer matters (AC 17.5, story 30).
   if (isClosed(ticket.status)) return null;
 
   return (
-    <Section title="Deadline extension">
-      {/* AC 18.2: the owner sees why their last request was denied. */}
-      {latest?.status === 'denied' && latest.decision && (
-        <Alert
-          color="red"
-          variant="light"
-          icon={<IconX size={18} />}
-          title={`Extension to ${formatDate(latest.requestedDeadline)} denied by ${latest.decision.deciderName}`}
-        >
-          {latest.decision.comment}
-        </Alert>
-      )}
-      {asking ? (
-        <RequestExtensionForm
-          ticket={ticket}
-          onSent={(updated) => {
-            setAsking(false);
-            onChange(updated);
-          }}
-          onCancel={() => setAsking(false)}
-        />
-      ) : (
-        <>
-          <Text fz="sm" c="dimmed">
-            Need more time than {formatDate(ticket.deadline)}? Ask an inspector
-            for a later deadline.
-          </Text>
-          <Button
-            variant="outline"
-            leftSection={<IconCalendarPlus size={18} />}
-            onClick={() => setAsking(true)}
+    <Panel title="Deadline extension">
+      <div className={classes.body}>
+        {/* AC 18.2: the owner sees why their last request was denied. */}
+        {latest?.status === 'denied' && latest.decision && (
+          <Callout
+            tone="bad"
+            icon={<IconX size={18} aria-hidden />}
+            title={`Extension to ${formatDate(latest.requestedDeadline)} denied by ${latest.decision.deciderName}`}
           >
-            Request a later deadline
-          </Button>
-        </>
-      )}
-    </Section>
+            {latest.decision.comment}
+          </Callout>
+        )}
+        {asking ? (
+          <RequestExtensionForm
+            ticket={ticket}
+            onSent={(updated) => {
+              setAsking(false);
+              onChange(updated);
+            }}
+            onCancel={() => setAsking(false)}
+          />
+        ) : (
+          <>
+            <p className={classes.text}>
+              Need more time than {formatDate(ticket.deadline)}? Ask an
+              inspector for a later deadline.
+            </p>
+            <div className={classes.actions}>
+              <Button
+                variant="default"
+                leftSection={<IconCalendarPlus size={18} />}
+                onClick={() => setAsking(true)}
+              >
+                Request a later deadline
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </Panel>
   );
 }
 
@@ -268,14 +248,14 @@ function DecideExtensionForm({
       }}
       noValidate
     >
-      <Stack>
+      <div className={classes.body}>
         <div>
-          <Text fw={600}>
+          <p className={classes.lead}>
             {request.requesterName} asks to move the deadline from{' '}
             {formatDate(request.previousDeadline)} to{' '}
             {formatDate(request.requestedDeadline)}.
-          </Text>
-          <Text mt={4}>{request.reason}</Text>
+          </p>
+          <p className={classes.quote}>{request.reason}</p>
         </div>
         <Textarea
           label="Comment"
@@ -285,17 +265,8 @@ function DecideExtensionForm({
           disabled={busy !== null}
           {...form.getInputProps('comment')}
         />
-        {error && (
-          <Alert
-            color="red"
-            variant="light"
-            icon={<IconAlertCircle size={18} />}
-          >
-            {error}
-          </Alert>
-        )}
-        {/* Side by side when there is room; stacked on narrow phones. */}
-        <SimpleGrid cols={{base: 1, xs: 2}} spacing="sm">
+        {error && <Callout tone="bad">{error}</Callout>}
+        <div className={classes.pair}>
           <Button
             type="submit"
             color="green"
@@ -315,8 +286,8 @@ function DecideExtensionForm({
           >
             Deny
           </Button>
-        </SimpleGrid>
-      </Stack>
+        </div>
+      </div>
     </form>
   );
 }
@@ -335,7 +306,7 @@ function InspectorExtension({
   const pending = pendingExtension(ticket);
   if (!pending) return null;
   return (
-    <Section title="Extension request">
+    <Panel title="Extension request">
       {/* A new key starts the form fresh for another request. */}
       <DecideExtensionForm
         key={pending.id}
@@ -343,7 +314,7 @@ function InspectorExtension({
         request={pending}
         onDecided={onChange}
       />
-    </Section>
+    </Panel>
   );
 }
 

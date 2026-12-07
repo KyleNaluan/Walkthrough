@@ -1,21 +1,15 @@
-import {
-  Alert,
-  Button,
-  Modal,
-  SimpleGrid,
-  Stack,
-  Text,
-  Textarea,
-} from '@mantine/core';
+import {Button, Modal, SimpleGrid, Stack, Text, Textarea} from '@mantine/core';
 import {useForm} from '@mantine/form';
-import {IconAlertCircle, IconBan, IconLockOpen} from '@tabler/icons-react';
+import {IconBan, IconLockOpen} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiPost} from '../api';
 import {formatDate} from '../lib/format';
 import {useApi} from '../lib/useApi';
 import type {StoreSuspension} from '../types';
-import {Field} from './ui/Field';
-import {Section} from './ui/Section';
+import classes from './StoreSuspension.module.css';
+import {Callout} from './ui/Callout';
+import {Dl} from './ui/Dl';
+import {Panel} from './ui/Panel';
 
 const REASON_REQUIRED = 'Reason is required';
 
@@ -36,41 +30,36 @@ const modalProps = {
  * the server refuses anyone else (AC 29.5). Lifted suspensions are listed
  * under Past suspensions (AC 29.4).
  */
-export function StoreSuspensionSection({
+export function SuspensionPanel({
   storeId,
   suspension,
   canChange,
-  onChange,
+  onSuspended,
+  onLifted,
 }: {
   storeId: number;
   suspension: StoreSuspension | null;
   canChange: boolean;
-  onChange: (suspension: StoreSuspension | null) => void;
+  onSuspended: (suspension: StoreSuspension) => void;
+  onLifted: () => void;
 }) {
-  // Bumped after a lift, so Past suspensions loads again and shows it.
-  const [historyVersion, setHistoryVersion] = useState(0);
-
+  if (suspension) {
+    return (
+      <Panel title="Suspension" tone="bad">
+        <ActiveSuspension
+          storeId={storeId}
+          suspension={suspension}
+          canChange={canChange}
+          onLifted={onLifted}
+        />
+      </Panel>
+    );
+  }
+  if (!canChange) return null;
   return (
-    <>
-      {(suspension || canChange) && (
-        <Section title="Suspension">
-          {suspension ? (
-            <ActiveSuspension
-              storeId={storeId}
-              suspension={suspension}
-              canChange={canChange}
-              onLifted={() => {
-                onChange(null);
-                setHistoryVersion((v) => v + 1);
-              }}
-            />
-          ) : (
-            <SuspendStore storeId={storeId} onSuspended={onChange} />
-          )}
-        </Section>
-      )}
-      <PastSuspensions key={historyVersion} storeId={storeId} />
-    </>
+    <Panel title="Suspension">
+      <SuspendStore storeId={storeId} onSuspended={onSuspended} />
+    </Panel>
   );
 }
 
@@ -107,25 +96,30 @@ function ActiveSuspension({
 
   return (
     <>
-      <Text fw={600} c="red.8">
+      <p className={classes.warning}>
         This store is suspended and must stay closed until it is cleared.
-      </Text>
-      <Field label="Reason" value={suspension.reason} />
-      <Field label="Suspended on" value={formatDate(suspension.suspendedAt)} />
-      {canChange && (
-        <Button
-          variant="default"
-          leftSection={<IconLockOpen size={18} />}
-          loading={busy}
-          onClick={() => setConfirming(true)}
-        >
-          Lift suspension
-        </Button>
-      )}
-      {error && (
-        <Alert color="red" variant="light" icon={<IconAlertCircle size={18} />}>
-          {error}
-        </Alert>
+      </p>
+      <Dl
+        stack
+        rows={[
+          ['Reason', suspension.reason],
+          ['Suspended on', formatDate(suspension.suspendedAt)],
+        ]}
+      />
+      {(canChange || error) && (
+        <div className={classes.foot}>
+          {canChange && (
+            <Button
+              variant="default"
+              leftSection={<IconLockOpen size={18} />}
+              loading={busy}
+              onClick={() => setConfirming(true)}
+            >
+              Lift suspension
+            </Button>
+          )}
+          {error && <Callout tone="bad">{error}</Callout>}
+        </div>
       )}
       <Modal
         opened={confirming}
@@ -197,17 +191,18 @@ function SuspendStore({
 
   return (
     <>
-      <Text c="dimmed" fz="sm">
-        This store is not suspended.
-      </Text>
-      <Button
-        color="red"
-        variant="outline"
-        leftSection={<IconBan size={18} />}
-        onClick={() => setOpened(true)}
-      >
-        Suspend store
-      </Button>
+      <div className={classes.body}>
+        <p className={classes.dim}>This store is not suspended.</p>
+        <Button
+          color="red"
+          variant="outline"
+          leftSection={<IconBan size={18} />}
+          onClick={() => setOpened(true)}
+          fullWidth
+        >
+          Suspend store
+        </Button>
+      </div>
       <Modal
         opened={opened}
         onClose={close}
@@ -228,15 +223,7 @@ function SuspendStore({
               data-autofocus
               {...form.getInputProps('reason')}
             />
-            {error && (
-              <Alert
-                color="red"
-                variant="light"
-                icon={<IconAlertCircle size={18} />}
-              >
-                {error}
-              </Alert>
-            )}
+            {error && <Callout tone="bad">{error}</Callout>}
             <SimpleGrid cols={2} spacing="sm">
               <Button variant="default" onClick={close}>
                 Cancel
@@ -253,32 +240,30 @@ function SuspendStore({
 }
 
 /** Lifted suspensions, newest first, with both dates (AC 29.4). */
-function PastSuspensions({storeId}: {storeId: number}) {
+export function PastSuspensions({storeId}: {storeId: number}) {
   const history = useApi<StoreSuspension[]>(
     `/api/stores/${storeId}/suspensions`,
   );
   if (history.status === 'loading') return null;
   if (history.status === 'error') {
     // Not an alert: the store and its active suspension are still shown.
-    return (
-      <Text c="dimmed" fz="sm" mb="md">
-        Could not load past suspensions.
-      </Text>
-    );
+    return <p className={classes.missing}>Could not load past suspensions.</p>;
   }
   const lifted = history.data.filter((s) => s.liftedAt !== null);
   if (lifted.length === 0) return null;
   return (
-    <Section title="Past suspensions">
-      {lifted.map((s) => (
-        <div key={s.id}>
-          <Text>{s.reason}</Text>
-          <Text fz="sm" c="dimmed">
-            Suspended {formatDate(s.suspendedAt)} · Lifted{' '}
-            {formatDate(s.liftedAt!)}
-          </Text>
-        </div>
-      ))}
-    </Section>
+    <Panel title="Past suspensions">
+      <ul className={classes.list}>
+        {lifted.map((s) => (
+          <li key={s.id} className={classes.past}>
+            <p className={classes.reason}>{s.reason}</p>
+            <p className={classes.dates}>
+              Suspended {formatDate(s.suspendedAt)} · Lifted{' '}
+              {formatDate(s.liftedAt!)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }

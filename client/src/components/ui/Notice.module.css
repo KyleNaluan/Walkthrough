@@ -1,0 +1,30 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px var(--mantine-spacing-md);
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.notice[data-tone='ok'] > svg {
+  color: var(--wt-color-green);
+}
+
+.notice[data-tone='bad'] > svg {
+  color: var(--wt-color-red);
+}
+
+.title {
+  margin: 0 0 2px;
+  font-size: var(--wt-font-size-body);
+  font-weight: 700;
+}
+
+.body {
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}

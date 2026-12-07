@@ -1,30 +1,17 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Paper,
-  Radio,
-  SimpleGrid,
-  Stack,
-  Text,
-  Textarea,
-} from '@mantine/core';
+import {Button, Group, Radio, Textarea} from '@mantine/core';
 import {DateInput} from '@mantine/dates';
 import {useForm} from '@mantine/form';
-import {
-  IconAlertCircle,
-  IconArchive,
-  IconPencil,
-  IconTrash,
-} from '@tabler/icons-react';
+import {IconArchive, IconPencil, IconTrash} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiPost, apiPut} from '../../api';
 import {isClosed} from '../../lib/closed';
 import {formatDateTime} from '../../lib/format';
 import {parseDate, today} from '../../lib/today';
-import {SEVERITY} from '../../status';
+import {SEVERITY_LABEL} from '../../status';
 import type {Severity, TicketDetail} from '../../types';
-import {Section} from '../ui/Section';
+import {Callout} from '../ui/Callout';
+import {Panel} from '../ui/Panel';
+import classes from './TicketPanel.module.css';
 
 const DESCRIPTION_REQUIRED = 'Description is required';
 const DEADLINE_REQUIRED = 'Deadline is required';
@@ -33,11 +20,7 @@ const REASON_REQUIRED = 'A reason is required to withdraw a finding';
 
 function ErrorLine({message}: {message: string | null}) {
   if (!message) return null;
-  return (
-    <Alert color="red" variant="light" icon={<IconAlertCircle size={18} />}>
-      {message}
-    </Alert>
-  );
+  return <Callout tone="bad">{message}</Callout>;
 }
 
 /** Applies a refusal: field messages on their fields, anything else above. */
@@ -106,7 +89,7 @@ function EditFindingForm({
 
   return (
     <form onSubmit={form.onSubmit(save)} noValidate>
-      <Stack>
+      <div className={classes.body}>
         <Textarea
           label="Description"
           withAsterisk
@@ -121,7 +104,7 @@ function EditFindingForm({
           {...form.getInputProps('severity')}
         >
           <Group mt={4}>
-            {Object.entries(SEVERITY).map(([value, {label}]) => (
+            {Object.entries(SEVERITY_LABEL).map(([value, label]) => (
               <Radio key={value} value={value} label={label} disabled={busy} />
             ))}
           </Group>
@@ -136,15 +119,15 @@ function EditFindingForm({
           {...form.getInputProps('deadline')}
         />
         <ErrorLine message={error} />
-        <SimpleGrid cols={{base: 1, xs: 2}} spacing="sm">
+        <div className={classes.pair}>
           <Button type="submit" loading={busy}>
             Save changes
           </Button>
           <Button variant="default" disabled={busy} onClick={onCancel}>
             Cancel
           </Button>
-        </SimpleGrid>
-      </Stack>
+        </div>
+      </div>
     </form>
   );
 }
@@ -186,11 +169,11 @@ function WithdrawFindingForm({
 
   return (
     <form onSubmit={form.onSubmit(withdraw)} noValidate>
-      <Stack>
-        <Text fz="sm">
+      <div className={classes.body}>
+        <p className={classes.text}>
           A withdrawn finding is closed. It no longer counts as open or overdue,
           and the owner sees the reason.
-        </Text>
+        </p>
         <Textarea
           label="Reason"
           description="Why this finding should not stand."
@@ -201,7 +184,7 @@ function WithdrawFindingForm({
           {...form.getInputProps('reason')}
         />
         <ErrorLine message={error} />
-        <SimpleGrid cols={{base: 1, xs: 2}} spacing="sm">
+        <div className={classes.pair}>
           <Button
             type="submit"
             color="red"
@@ -213,8 +196,8 @@ function WithdrawFindingForm({
           <Button variant="default" disabled={busy} onClick={onCancel}>
             Cancel
           </Button>
-        </SimpleGrid>
-      </Stack>
+        </div>
+      </div>
     </form>
   );
 }
@@ -240,7 +223,7 @@ export function ManageFinding({
   };
 
   return (
-    <Section title="Change this finding">
+    <Panel title="Change this finding">
       {mode === 'edit' && (
         <EditFindingForm
           ticket={ticket}
@@ -256,14 +239,14 @@ export function ManageFinding({
         />
       )}
       {mode === 'idle' && (
-        <>
+        <div className={classes.body}>
           {responded && (
-            <Text fz="sm" c="dimmed">
+            <p className={classes.text}>
               The owner has already responded, so the finding can no longer be
               edited.
-            </Text>
+            </p>
           )}
-          <Group gap="sm">
+          <div className={classes.actions}>
             {!responded && (
               <Button
                 variant="default"
@@ -281,10 +264,10 @@ export function ManageFinding({
             >
               Withdraw finding
             </Button>
-          </Group>
-        </>
+          </div>
+        </div>
       )}
-    </Section>
+    </Panel>
   );
 }
 
@@ -293,19 +276,25 @@ export function WithdrawnNotice({ticket}: {ticket: TicketDetail}) {
   const {withdrawal} = ticket;
   if (ticket.status !== 'withdrawn' || !withdrawal) return null;
   return (
-    <Paper withBorder p="md" mb="md" radius="md">
-      <Group gap="xs" mb={4}>
-        <IconArchive size={18} />
-        <Text fw={600}>Withdrawn by {withdrawal.inspectorName}</Text>
-        <Text ff="monospace" fz="xs" c="dimmed">
-          {formatDateTime(withdrawal.withdrawnAt)}
-        </Text>
-      </Group>
-      <Text>{withdrawal.reason}</Text>
-      <Text fz="sm" c="dimmed" mt={4}>
-        This finding is closed. Nothing more is needed.
-      </Text>
-    </Paper>
+    <Panel>
+      <div className={classes.notice}>
+        <IconArchive size={20} aria-hidden />
+        <div>
+          <div className={classes.noticeHead}>
+            <p className={classes.lead}>
+              Withdrawn by {withdrawal.inspectorName}
+            </p>
+            <span className={classes.when}>
+              {formatDateTime(withdrawal.withdrawnAt)}
+            </span>
+          </div>
+          <p className={classes.quote}>{withdrawal.reason}</p>
+          <p className={classes.closed}>
+            This finding is closed. Nothing more is needed.
+          </p>
+        </div>
+      </div>
+    </Panel>
   );
 }
 
@@ -313,11 +302,9 @@ export function WithdrawnNotice({ticket}: {ticket: TicketDetail}) {
 export function EditedNote({ticket}: {ticket: TicketDetail}) {
   if (!ticket.edit) return null;
   return (
-    <Text fz="sm" c="dimmed">
+    <p className={classes.text}>
       Edited by {ticket.edit.inspectorName} ·{' '}
-      <Text span ff="monospace" fz="xs">
-        {formatDateTime(ticket.edit.editedAt)}
-      </Text>
-    </Text>
+      {formatDateTime(ticket.edit.editedAt)}
+    </p>
   );
 }

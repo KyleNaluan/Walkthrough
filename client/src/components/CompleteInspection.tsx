@@ -1,9 +1,11 @@
-import {Alert, Button, Modal, SimpleGrid, Text} from '@mantine/core';
-import {IconAlertCircle, IconCircleCheck} from '@tabler/icons-react';
+import {Button, Modal} from '@mantine/core';
+import {IconCircleCheck, IconInfoCircle} from '@tabler/icons-react';
 import {useState} from 'react';
 import {ApiError, apiGet, apiPost} from '../api';
 import type {InspectionDetail} from '../types';
-import {Section} from './ui/Section';
+import classes from './CompleteInspection.module.css';
+import {Callout} from './ui/Callout';
+import {Panel} from './ui/Panel';
 
 const FINDING_FIRST = 'Choose a finding for each failed item first';
 
@@ -53,48 +55,54 @@ export function CompleteInspection({
   }
 
   return (
-    <Section title="Complete inspection">
-      <Text fz="sm" c="dimmed">
-        Once completed, answers and findings can't be changed.
-      </Text>
-      <Button
-        fullWidth
-        leftSection={<IconCircleCheck size={18} />}
-        loading={busy}
-        onClick={() => {
-          setFindingFirst(unsavedFail);
-          setConfirming(!unsavedFail);
-        }}
-      >
-        Complete inspection
-      </Button>
-      {message && (
-        <Alert color="red" variant="light" icon={<IconAlertCircle size={18} />}>
-          {message}
-        </Alert>
-      )}
+    <Panel title="Complete inspection">
+      <div className={classes.body}>
+        <p className={classes.note}>
+          <IconInfoCircle size={16} aria-hidden />
+          Once completed, answers and findings can't be changed.
+        </p>
+        {message && <Callout tone="bad">{message}</Callout>}
+        <div className={classes.actions}>
+          <Button
+            leftSection={<IconCircleCheck size={18} />}
+            loading={busy}
+            onClick={() => {
+              setFindingFirst(unsavedFail);
+              setConfirming(!unsavedFail);
+            }}
+          >
+            Complete inspection
+          </Button>
+        </div>
+      </div>
       <Modal
         opened={confirming}
         onClose={() => setConfirming(false)}
         title="Complete this inspection?"
         closeButtonProps={{'aria-label': 'Close'}}
-        // A white header like the body, not the theme's grey page colour.
-        styles={{
-          header: {background: 'var(--mantine-color-white)'},
-          title: {fontWeight: 700},
+        classNames={{
+          content: classes.modal,
+          header: classes.modalHeader,
+          title: classes.modalTitle,
+          body: classes.modalBody,
         }}
         centered
       >
-        <Text mb="md">
+        <p className={classes.modalText}>
           Its answers and findings can't be changed after it is completed.
-        </Text>
-        <SimpleGrid cols={2} spacing="sm">
+        </p>
+        <div className={classes.modalActions}>
           <Button variant="default" onClick={() => setConfirming(false)}>
             Cancel
           </Button>
-          <Button onClick={() => void complete()}>Complete</Button>
-        </SimpleGrid>
+          <Button
+            leftSection={<IconCircleCheck size={18} />}
+            onClick={() => void complete()}
+          >
+            Complete
+          </Button>
+        </div>
       </Modal>
-    </Section>
+    </Panel>
   );
 }

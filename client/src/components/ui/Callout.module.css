@@ -1,0 +1,54 @@
+/* A tinted box with a coloured left edge, inside a panel. */
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--wt-radius-control);
+  font-size: var(--wt-font-size-small);
+  line-height: 1.5;
+}
+
+.callout > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.callout[data-tone='bad'] {
+  background: var(--wt-color-red-tint);
+  box-shadow: inset 3px 0 0 var(--wt-color-red);
+}
+
+.callout[data-tone='wait'] {
+  background: var(--wt-color-primary-tint);
+  box-shadow: inset 3px 0 0 var(--wt-color-primary);
+}
+
+.callout[data-tone='bad'] > svg,
+.callout[data-tone='bad'] .title {
+  color: var(--wt-color-red);
+}
+
+.callout[data-tone='wait'] > svg,
+.callout[data-tone='wait'] .title {
+  color: var(--wt-color-primary);
+}
+
+.text {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-weight: 650;
+}
+
+.body {
+  color: var(--wt-color-ink);
+  overflow-wrap: anywhere;
+}
+
+/* A bare error, such as "Could not save", is red like its title would be. */
+.callout[data-tone='bad'] .body:only-child {
+  color: var(--wt-color-red);
+}

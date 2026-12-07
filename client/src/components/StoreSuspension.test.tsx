@@ -184,7 +184,7 @@ describe('lifting a suspension (story 29)', () => {
     renderWithAuth(<AppRoutes />, {user: owner, route: '/stores/1'});
     const section = (
       await screen.findByRole('heading', {name: 'Past suspensions'})
-    ).parentElement!;
+    ).closest('section')!;
     expect(
       within(section)
         .getAllByText(/^Suspended .* · Lifted /)

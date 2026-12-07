@@ -1,0 +1,145 @@
+/* Placard, name and action on one line above the strip; on phones the
+   action moves under the strip at full width. */
+.island {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'placard text'
+    'strip strip'
+    'action action';
+  align-items: center;
+}
+
+@media (min-width: 48em) {
+  .island {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'placard text action'
+      'strip strip strip';
+  }
+}
+
+.placard {
+  grid-area: placard;
+  display: flex;
+  padding: 18px 0 16px var(--mantine-spacing-md);
+}
+
+/* No grade box while a summary failed to load. */
+.placard:empty {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.text {
+  grid-area: text;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  padding: 18px var(--mantine-spacing-md) 16px 14px;
+}
+
+@media (min-width: 48em) {
+  .placard {
+    padding: 20px 0 18px 20px;
+  }
+
+  .text {
+    padding: 20px 16px 18px;
+  }
+}
+
+.name {
+  margin: 0;
+  color: var(--wt-color-ink);
+  font-size: var(--wt-font-size-h1-phone);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 48em) {
+  .name {
+    font-size: var(--wt-font-size-h1);
+  }
+}
+
+.address {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+}
+
+.action {
+  grid-area: action;
+  padding: 12px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border-top: 1px solid var(--wt-color-line);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 48em) {
+  .action {
+    padding: 0 20px 0 0;
+    border-top: 0;
+  }
+
+  .actions {
+    flex-direction: row;
+  }
+}
+
+.strip {
+  grid-area: strip;
+  padding: 11px var(--mantine-spacing-md);
+  border-top: 1px solid var(--wt-color-line);
+  background: var(--wt-color-panel-soft);
+  color: var(--wt-color-dim);
+  font-size: var(--wt-font-size-small);
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 48em) {
+  .strip {
+    padding: 11px 20px;
+  }
+}
+
+.strip b {
+  color: var(--wt-color-ink);
+  font-weight: 650;
+}
+
+.red {
+  color: var(--wt-color-red);
+  font-weight: 650;
+}
+
+.failed {
+  margin: 0;
+  color: var(--wt-color-red);
+}
+
+/* An inline link whose tap area is 42px tall without moving the line. */
+.stripLink {
+  display: inline-block;
+  margin: -10px 0;
+  padding: 10px 0;
+  color: var(--wt-color-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--wt-color-control);
+  text-underline-offset: 3px;
+}
+
+.stripLink:hover {
+  text-decoration-color: currentColor;
+}

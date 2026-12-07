@@ -1,9 +1,10 @@
-import {fireEvent, screen} from '@testing-library/react';
+import {fireEvent, screen, within} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
 import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
 import {stubApi} from '../test/stubApi';
 import {inspector, owner} from '../test/users';
+import {atDesktopWidth} from '../test/viewport';
 
 const EMAIL_TAKEN = 'An account with this email already exists';
 
@@ -66,6 +67,24 @@ describe('NewOwnerPage (story 22)', () => {
     expect(screen.getByLabelText(/^First name/)).toHaveValue('');
   });
 
+  it('groups the fields in Name and Sign-in panels, under a way back to stores', () => {
+    stubApi({});
+    renderWithAuth(<AppRoutes />, {user: inspector, route: '/owners/new'});
+    const name = screen.getByRole('region', {name: 'Name'});
+    expect(within(name).getByLabelText(/^First name/)).toBeInTheDocument();
+    expect(within(name).getByLabelText(/^Last name/)).toBeInTheDocument();
+    const signIn = screen.getByRole('region', {name: 'Sign-in'});
+    expect(within(signIn).getByLabelText(/^Email/)).toBeInTheDocument();
+    expect(
+      within(signIn).getByLabelText(/^Temporary password/),
+    ).toBeInTheDocument();
+    const crumbs = screen.getByRole('navigation', {name: 'Breadcrumb'});
+    expect(within(crumbs).getByRole('link', {name: 'Stores'})).toHaveAttribute(
+      'href',
+      '/stores',
+    );
+  });
+
   it("marks the email with the server's message when it is taken (AC 22.2)", async () => {
     stubApi({
       'POST /api/users/store-owners': Response.json(
@@ -115,13 +134,17 @@ describe('NewOwnerPage (story 22)', () => {
     expect(postedBody(fetch)).toBeUndefined();
   });
 
-  it('shows Add owner only to inspectors (AC 22.5)', () => {
+  it('shows Add owner only to inspectors, in the sidebar on a desktop (AC 22.5)', () => {
+    atDesktopWidth();
     stubApi({'/api/stores': []});
     const {unmount} = renderWithAuth(<AppRoutes />, {
       user: inspector,
       route: '/stores',
     });
-    expect(screen.getByRole('link', {name: 'Add owner'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: 'Add owner'})).toHaveAttribute(
+      'href',
+      '/owners/new',
+    );
     unmount();
     sessionStorage.clear();
     renderWithAuth(<AppRoutes />, {user: owner, route: '/stores'});
@@ -130,10 +153,28 @@ describe('NewOwnerPage (story 22)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows Add owner only to inspectors, on the Account page on a phone (AC 22.5)', () => {
+    stubApi({});
+    const {unmount} = renderWithAuth(<AppRoutes />, {
+      user: inspector,
+      route: '/account',
+    });
+    expect(screen.getByRole('link', {name: 'Add owner'})).toHaveAttribute(
+      'href',
+      '/owners/new',
+    );
+    unmount();
+    sessionStorage.clear();
+    renderWithAuth(<AppRoutes />, {user: owner, route: '/account'});
+    expect(
+      screen.queryByRole('link', {name: 'Add owner'}),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows a store owner "Access denied" and no form (AC 22.5)', () => {
     stubApi({});
     renderWithAuth(<AppRoutes />, {user: owner, route: '/owners/new'});
-    expect(screen.getByText('Access denied')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Access denied');
     expect(
       screen.queryByRole('button', {name: 'Create account'}),
     ).not.toBeInTheDocument();

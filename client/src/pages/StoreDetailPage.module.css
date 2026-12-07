@@ -1,0 +1,28 @@
+/* Findings and history beside the store's details on a desktop. */
+@media (min-width: 62em) {
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+    align-items: start;
+  }
+}
+
+.mono {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--wt-font-size-meta);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px var(--mantine-spacing-md);
+}
+
+.loadingText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
