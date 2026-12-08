@@ -83,7 +83,8 @@ async function inspectionDetail(store: Store, inspectionId: number) {
       gradeInspection({
         completed: true,
         summary,
-        findings,
+        // Withdrawn findings no longer count toward the High cap (AC 30.3).
+        findings: findings.filter((ticket) => ticket.status !== 'withdrawn'),
       }),
   };
 }

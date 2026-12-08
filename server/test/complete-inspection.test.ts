@@ -302,6 +302,24 @@ describe('inspection grade (story 24)', () => {
     expect(res.body.grade.letter).toBe('C');
   });
 
+  it('does not cap the grade for a withdrawn High finding, which is still listed (AC 30.3)', async () => {
+    answerWith(mix(9, 1), [{...finding, status: 'withdrawn'}]);
+    completed = completedAt;
+    const res = await open();
+    expect(res.body.grade).toEqual({letter: 'A', passed: 9, counted: 10});
+    expect(res.body.tickets).toEqual([{...finding, status: 'withdrawn'}]);
+  });
+
+  it('still caps the grade for a High finding that is not withdrawn (AC 30.3)', async () => {
+    answerWith(mix(9, 1), [
+      {...finding, status: 'withdrawn'},
+      {...finding, id: 13},
+    ]);
+    completed = completedAt;
+    const res = await open();
+    expect(res.body.grade).toEqual({letter: 'C', passed: 9, counted: 10});
+  });
+
   it('sends no grade for an inspection in progress (AC 24.5)', async () => {
     answerWith(mix(10, 0), []);
     const res = await open();

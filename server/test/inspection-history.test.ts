@@ -174,7 +174,10 @@ describe('listInspectionsForStore query', () => {
         inspection_id: 8,
         started_at: '2026-10-14T14:05:00.000Z',
         inspector: {first_name: 'Ivan', last_name: 'Checks'},
-        ticket: [{severity: 'low'}, {severity: 'high'}],
+        ticket: [
+          {severity: 'low', status: 'open'},
+          {severity: 'high', status: 'open'},
+        ],
         completed_at: null,
         checklist_answer: answers(10),
       },
@@ -189,12 +192,12 @@ describe('listInspectionsForStore query', () => {
     expect(result).toEqual([history[0]]);
   });
 
-  it("asks the database for each inspection's answers and finding severities (AC 24.6)", async () => {
+  it("asks the database for each inspection's answers and finding severities and statuses (AC 24.6)", async () => {
     const calls = fakeQuery([]);
     await inspectionsDb.listInspectionsForStore(3);
     expect(calls).toContainEqual([
       'select',
-      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(severity), completed_at, checklist_answer(answer)',
+      'inspection_id, started_at, inspector:app_user(first_name, last_name), ticket(severity, status), completed_at, checklist_answer(answer)',
     ]);
   });
 
@@ -214,7 +217,7 @@ describe('listInspectionsForStore query', () => {
       {
         ...row,
         inspection_id: 8,
-        ticket: [{severity: 'high'}],
+        ticket: [{severity: 'high', status: 'open'}],
         completed_at: '2026-10-14T15:00:00.000Z',
         checklist_answer: answers(10),
       },
@@ -234,13 +237,42 @@ describe('listInspectionsForStore query', () => {
     ]);
   });
 
+  it('does not cap the grade for a withdrawn High finding, which still counts as a finding (AC 30.3)', async () => {
+    const row = {
+      started_at: '2026-10-14T14:05:00.000Z',
+      inspector: {first_name: 'Ina', last_name: 'Spector'},
+      completed_at: '2026-10-14T15:00:00.000Z',
+      checklist_answer: answers(9),
+    };
+    fakeQuery([
+      {
+        ...row,
+        inspection_id: 8,
+        ticket: [{severity: 'high', status: 'withdrawn'}],
+      },
+      {
+        ...row,
+        inspection_id: 7,
+        ticket: [
+          {severity: 'high', status: 'withdrawn'},
+          {severity: 'high', status: 'resolved'},
+        ],
+      },
+    ]);
+    const result = await inspectionsDb.listInspectionsForStore(1);
+    expect(result.map((r) => [r.id, r.findingCount, r.grade])).toEqual([
+      [8, 1, {letter: 'A', passed: 9, counted: 10}],
+      [7, 2, {letter: 'C', passed: 9, counted: 10}],
+    ]);
+  });
+
   it("asks the database for each inspection's completion time (AC 16.4)", async () => {
     const calls = fakeQuery([
       {
         inspection_id: 7,
         started_at: '2026-09-30T15:00:00.000Z',
         inspector: {first_name: 'Ina', last_name: 'Spector'},
-        ticket: [{severity: 'medium'}],
+        ticket: [{severity: 'medium', status: 'open'}],
         completed_at: '2026-09-30T16:00:00.000Z',
         checklist_answer: answers(9),
       },
