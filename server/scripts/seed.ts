@@ -45,6 +45,7 @@ async function clear(db: SupabaseClient): Promise<void> {
     ['fix_submission', 'fix_submission_id'],
     ['ticket', 'ticket_id'],
     ['inspection', 'inspection_id'],
+    ['store_suspension', 'store_suspension_id'],
     ['store', 'store_id'],
     ['app_user', 'user_id'],
   ];

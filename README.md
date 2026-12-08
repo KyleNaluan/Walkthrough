@@ -99,8 +99,10 @@ The schema lives in `database/`, as numbered scripts that each run **once** in t
 - `007_extension_requests.sql`: deadline extension requests, the `request_extension` and `decide_extension` functions, and a trigger that closes a pending request when its ticket is resolved. Run it once, after `006`.
 - `008_withdrawn_findings.sql`: the `withdrawn` ticket status, the `edit_finding` and `withdraw_finding` functions, and extension requests refused on a withdrawn finding. Run it once, after `007`, on its own.
 - `009_acknowledgements_notifications.sql`: owner acknowledgements (`acknowledge_ticket`), the `notification` table, the triggers that add notifications for findings, fixes, reviews and re-inspection results, and `notify_deadlines_soon`. Run it once, after `008`.
+- `010_store_suspensions.sql`: store suspensions and their history. Run it once, after `009`.
+- `011_store_suspension_delete.sql`: lets the seed script delete suspensions. Run it once, after `010`.
 
-A later change to the database gets its own new script (`010_...` is next). Never edit a script that has already run.
+A later change to the database gets its own new script (`012_...` is next). Never edit a script that has already run.
 
 To load the test data, put `SEED_PASSWORD` in `server/.env`, then run:
 
