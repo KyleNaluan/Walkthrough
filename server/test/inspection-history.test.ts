@@ -237,7 +237,7 @@ describe('listInspectionsForStore query', () => {
     ]);
   });
 
-  it('does not cap the grade for a withdrawn High finding, which still counts as a finding (AC 30.3)', async () => {
+  it('does not cap the grade for a withdrawn High finding (AC 30.3)', async () => {
     const row = {
       started_at: '2026-10-14T14:05:00.000Z',
       inspector: {first_name: 'Ina', last_name: 'Spector'},
@@ -260,9 +260,39 @@ describe('listInspectionsForStore query', () => {
       },
     ]);
     const result = await inspectionsDb.listInspectionsForStore(1);
-    expect(result.map((r) => [r.id, r.findingCount, r.grade])).toEqual([
-      [8, 1, {letter: 'A', passed: 9, counted: 10}],
-      [7, 2, {letter: 'C', passed: 9, counted: 10}],
+    expect(result.map((r) => [r.id, r.grade])).toEqual([
+      [8, {letter: 'A', passed: 9, counted: 10}],
+      [7, {letter: 'C', passed: 9, counted: 10}],
+    ]);
+  });
+
+  it('leaves withdrawn findings out of the finding count (AC 30.3)', async () => {
+    const row = {
+      started_at: '2026-10-14T14:05:00.000Z',
+      inspector: {first_name: 'Ina', last_name: 'Spector'},
+      completed_at: null,
+      checklist_answer: answers(10),
+    };
+    fakeQuery([
+      {
+        ...row,
+        inspection_id: 8,
+        ticket: [
+          {severity: 'low', status: 'open'},
+          {severity: 'medium', status: 'withdrawn'},
+          {severity: 'high', status: 'resolved'},
+        ],
+      },
+      {
+        ...row,
+        inspection_id: 7,
+        ticket: [{severity: 'low', status: 'withdrawn'}],
+      },
+    ]);
+    const result = await inspectionsDb.listInspectionsForStore(1);
+    expect(result.map((r) => [r.id, r.findingCount])).toEqual([
+      [8, 2],
+      [7, 0],
     ]);
   });
 

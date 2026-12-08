@@ -92,20 +92,25 @@ export async function listInspectionsForStore(
     .order('inspection_id', {ascending: false})
     .overrideTypes<InspectionSummaryRow[], {merge: false}>();
   if (error) throw error;
-  return data.map((row) => ({
-    id: row.inspection_id,
-    startedAt: row.started_at,
-    inspector: {
-      firstName: row.inspector.first_name,
-      lastName: row.inspector.last_name,
-    },
-    findingCount: row.ticket.length,
-    completedAt: row.completed_at,
-    grade: gradeInspection({
-      completed: row.completed_at !== null,
-      summary: summarize(row.checklist_answer),
-      // Withdrawn findings no longer count toward the High cap (AC 30.3).
-      findings: row.ticket.filter((ticket) => ticket.status !== 'withdrawn'),
-    }),
-  }));
+  return data.map((row) => {
+    // Withdrawn findings are neither counted nor graded (AC 30.3).
+    const findings = row.ticket.filter(
+      (ticket) => ticket.status !== 'withdrawn',
+    );
+    return {
+      id: row.inspection_id,
+      startedAt: row.started_at,
+      inspector: {
+        firstName: row.inspector.first_name,
+        lastName: row.inspector.last_name,
+      },
+      findingCount: findings.length,
+      completedAt: row.completed_at,
+      grade: gradeInspection({
+        completed: row.completed_at !== null,
+        summary: summarize(row.checklist_answer),
+        findings,
+      }),
+    };
+  });
 }
