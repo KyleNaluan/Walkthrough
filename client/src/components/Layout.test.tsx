@@ -1,10 +1,23 @@
-import {screen, within} from '@testing-library/react';
+import {screen, waitFor, within} from '@testing-library/react';
 import {beforeEach, describe, expect, it} from 'vitest';
 import {AppRoutes} from '../routes';
 import {renderWithAuth} from '../test/renderWithAuth';
 import {stubApi} from '../test/stubApi';
 import {inspector, owner} from '../test/users';
 import {atDesktopWidth} from '../test/viewport';
+
+/**
+ * Waits for the open page to load. The inspection and ticket pages load on
+ * first visit, and a test that ends before they arrive leaves React work that
+ * can run after jsdom is gone ("window is not defined").
+ */
+async function pageLoaded() {
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('status', {name: 'Loading'}),
+    ).not.toBeInTheDocument(),
+  );
+}
 
 describe('Layout on a phone', () => {
   beforeEach(() => {
@@ -44,10 +57,12 @@ describe('Layout on a phone', () => {
   it('marks Stores while an inspection is open', async () => {
     stubApi({});
     renderWithAuth(<AppRoutes />, {user: inspector, route: '/inspections/7'});
+    await pageLoaded();
     const nav = screen.getByRole('navigation', {name: 'Main'});
-    expect(
-      await within(nav).findByRole('link', {name: 'Stores'}),
-    ).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', {name: 'Stores'})).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it("leaves the user's name to the Account page", () => {
@@ -138,8 +153,9 @@ describe('navigation on every page (story 21)', () => {
     async (route) => {
       stubApi({});
       renderWithAuth(<AppRoutes />, {user: inspector, route});
+      await pageLoaded();
       // The main nav's, not the store page's breadcrumb.
-      const nav = await screen.findByRole('navigation', {name: 'Main'});
+      const nav = screen.getByRole('navigation', {name: 'Main'});
       expect(within(nav).getByRole('link', {name: 'Stores'})).toBeVisible();
       expect(within(nav).getByRole('link', {name: 'Tickets'})).toBeVisible();
       expect(screen.getByRole('button', {name: 'Log out'})).toBeInTheDocument();
@@ -151,8 +167,9 @@ describe('navigation on every page (story 21)', () => {
     async (route) => {
       stubApi({});
       renderWithAuth(<AppRoutes />, {user: owner, route});
+      await pageLoaded();
       // The main nav's, not the store page's breadcrumb.
-      const nav = await screen.findByRole('navigation', {name: 'Main'});
+      const nav = screen.getByRole('navigation', {name: 'Main'});
       expect(within(nav).getByRole('link', {name: 'Stores'})).toBeVisible();
       expect(within(nav).getByRole('link', {name: 'Tickets'})).toBeVisible();
       expect(screen.getByRole('button', {name: 'Log out'})).toBeInTheDocument();
@@ -165,8 +182,9 @@ describe('navigation on every page (story 21)', () => {
       atDesktopWidth();
       stubApi({});
       renderWithAuth(<AppRoutes />, {user: owner, route});
+      await pageLoaded();
       // The main nav's, not the store page's breadcrumb.
-      const nav = await screen.findByRole('navigation', {name: 'Main'});
+      const nav = screen.getByRole('navigation', {name: 'Main'});
       expect(within(nav).getByRole('link', {name: 'Stores'})).toBeVisible();
       expect(within(nav).getByRole('link', {name: 'Tickets'})).toBeVisible();
       expect(screen.getByRole('button', {name: 'Log out'})).toBeInTheDocument();
