@@ -10,10 +10,10 @@ describe('fuzzing gradeInspection', () => {
   it('never throws and always gives A, B, C, F or no grade', () => {
     fc.assert(
       fc.property(
-        fc.boolean(),                        // completed
-        fc.integer({min: 0, max: 1000}),     // pass
-        fc.integer({min: 0, max: 1000}),     // fail
-        fc.integer({min: 0, max: 1000}),     // N/A
+        fc.boolean(), // completed
+        fc.integer({min: 0, max: 1000}), // pass
+        fc.integer({min: 0, max: 1000}), // fail
+        fc.integer({min: 0, max: 1000}), // N/A
         fc.array(fc.constantFrom('low', 'medium', 'high')), // findings
         (completed, pass, fail, na, severities) => {
           const g = gradeInspection({
@@ -32,10 +32,18 @@ describe('fuzzing gradeInspection', () => {
   // Known bug, found by fuzzing, see Sprint 3 report section VII.
   it.fails('refuses negative counts', () => {
     fc.assert(
-      fc.property(fc.integer({min: -1000, max: -1}), fc.integer({min: 0, max: 1000}), (fail, pass) => {
-        const g = gradeInspection({completed: true, summary: {pass, fail, na: 0}, findings: []});
-        return g === null;
-      }),
+      fc.property(
+        fc.integer({min: -1000, max: -1}),
+        fc.integer({min: 0, max: 1000}),
+        (fail, pass) => {
+          const g = gradeInspection({
+            completed: true,
+            summary: {pass, fail, na: 0},
+            findings: [],
+          });
+          return g === null;
+        },
+      ),
       {numRuns: RUNS},
     );
   });
@@ -46,7 +54,8 @@ describe('fuzzing the request validators', () => {
   // Known bug, found by fuzzing, see Sprint 3 report section VII.
   it.fails('nonBlank refuses text with nothing visible in it', () => {
     fc.assert(
-      fc.property(fc.string({unit: 'binary'}), (text) => { // any Unicode text
+      fc.property(fc.string({unit: 'binary'}), (text) => {
+        // any Unicode text
         const accepted = nonBlank('Reason').safeParse(text).success;
         const visible = /[^\p{White_Space}\p{Cc}\p{Cf}]/u.test(text);
         return !accepted || visible;
